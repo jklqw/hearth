@@ -17,6 +17,7 @@ import { executionRoutes } from "./routes/executions.js";
 import { terminalApiRoutes } from "./routes/terminals.js";
 import { strataBlobsRoutes } from "./routes/strata-blobs.js";
 import { strataKeysRoutes } from "./routes/strata-keys.js";
+import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
@@ -30,6 +31,7 @@ export interface AppDeps {
   redis?: Redis;
   strata?: HearthStrataClient;
   keyProvider?: KeyDerivationProvider;
+  strataHookHandler?: StrataHookHandler;
 }
 
 declare module "fastify" {
@@ -39,6 +41,7 @@ declare module "fastify" {
     redis: Redis;
     strata?: HearthStrataClient;
     keyProvider?: KeyDerivationProvider;
+    strataHookHandler?: StrataHookHandler;
   }
 }
 
@@ -73,6 +76,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const strata = deps.strata ?? createStrataClientFromEnv(env, app.log);
   if (strata) app.decorate("strata", strata);
   if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
+  if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
@@ -168,6 +172,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(terminalApiRoutes);
   await app.register(strataBlobsRoutes);
   await app.register(strataKeysRoutes);
+  await app.register(strataHooksRoutes);
 
   return app;
 }
