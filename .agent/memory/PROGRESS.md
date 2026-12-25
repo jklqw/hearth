@@ -65,8 +65,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 
 ## Phase H6 — Abuse Policy, Hardening, Operations & Release (`phase/h6-release`)
 - [x] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events` *(9f44cf0)*
-- [x] **H051** — `security(audit): add comprehensive security audit log and redaction verification across Hearth services` *(in-commit)*
-- [ ] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints`
+- [x] **H051** — `security(audit): add comprehensive security audit log and redaction verification across Hearth services` *(a659375)*
+- [x] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints` *(in-commit)*
 - [ ] **H053** — `feat(ops): add Prometheus metrics, structured logs and health/readiness probes for all Hearth services`
 - [ ] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config`
 - [ ] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite`

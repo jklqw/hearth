@@ -1,4 +1,26 @@
 /** @type {import('next').NextConfig} */
+function buildConnectSrc() {
+  const sources = new Set([
+    "'self'",
+    "http://localhost:3001",
+    "ws://localhost:3001",
+    "http://127.0.0.1:3001",
+    "ws://127.0.0.1:3001",
+  ]);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (apiUrl) {
+    try {
+      const parsed = new URL(apiUrl);
+      sources.add(parsed.origin);
+      const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
+      sources.add(`${wsProtocol}//${parsed.host}`);
+    } catch {
+      // Ignore malformed env values; keep strict defaults.
+    }
+  }
+  return Array.from(sources).join(" ");
+}
+
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@ide/contracts", "@ide/editor"],
@@ -10,6 +32,7 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           {
             key: "Content-Security-Policy",
@@ -19,9 +42,10 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "font-src 'self' data:",
-              "connect-src 'self' http://localhost:3001 ws://localhost:3001 http://127.0.0.1:3001 ws://127.0.0.1:3001",
+              `connect-src ${buildConnectSrc()}`,
               "worker-src 'self' blob:",
               "child-src blob:",
+              "frame-src 'none'",
               "object-src 'none'",
               "base-uri 'self'",
               "frame-ancestors 'none'",

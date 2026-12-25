@@ -33,6 +33,10 @@ import type { AbusePolicyHandler } from "./services/abuse-policy.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
+import {
+  createHearthMutationRateLimitHook,
+  type HearthRateLimitOptions,
+} from "./plugins/hearth-rate-limit.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
@@ -50,6 +54,7 @@ export interface AppDeps {
   strataEventConsumer?: StrataEventConsumer;
   abusePolicy?: AbusePolicyHandler;
   isAbuseAdmin?: (userId: string) => boolean;
+  hearthMutationRateLimit?: HearthRateLimitOptions;
 }
 
 declare module "fastify" {
@@ -99,8 +104,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   }
 
   await app.register(helmet, {
-    contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    frameguard: { action: "deny" },
+    noSniff: true,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     crossOriginResourcePolicy: { policy: "same-site" },
+  });
+  app.addHook("onSend", async (_request, reply, payload) => {
+    if (!reply.hasHeader("permissions-policy")) {
+      reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    }
+    return payload;
   });
   await app.register(cors, {
     origin: env.WEB_ORIGIN.split(",").map((s) => s.trim()),
@@ -183,6 +204,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await authPlugin(app);
   await csrfPlugin(app);
   app.addHook("preHandler", csrfGuard);
+  app.addHook(
+    "preHandler",
+    createHearthMutationRateLimitHook(
+      deps.hearthMutationRateLimit ?? {
+        max: env.HEARTH_MUTATION_RATE_LIMIT_MAX,
+        windowMs: env.HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS,
+      },
+    ),
+  );
 
   await app.register(healthRoutes);
   await app.register(authRoutes);

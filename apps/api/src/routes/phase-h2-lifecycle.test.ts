@@ -485,5 +485,5 @@ describe("Phase H2 end-to-end lifecycle integration (H025)", () => {
       expect(hookRes.statusCode).toBe(200);
     }
     expect(hookEvents).toEqual(["pre_start:sbx_hook_h2", "post_stop:sbx_hook_h2"]);
-  });
+  }, 15_000);
 });

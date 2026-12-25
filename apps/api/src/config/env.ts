@@ -58,6 +58,15 @@ const EnvSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.string().optional(),
   ),
+
+  // Per-user sliding-window rate limit for Hearth mutation endpoints (H052).
+  HEARTH_MUTATION_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
+  HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(3_600_000)
+    .default(60_000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };
