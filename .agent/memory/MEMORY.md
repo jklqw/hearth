@@ -29,6 +29,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - Never weaken tests or claim a command passed unless executed in the current session.
 
 ## Current Status
-- Session H1 scope: `H001`, `H002`, `H003`, `H004`.
-- Completed: `H001` (memory bootstrap + `AGENTS.hearth.md`).
-- Next exact step: `H002` — scaffold Hearth workspace packages (`packages/strata-client`, `apps/ssh-gateway`, `apps/port-proxy`, `apps/sync-worker`).
+- Session H1 complete (`H001`–`H004` on `phase/h0-foundation`):
+  - `H001` `22518fa`, `H002` `c3634eb`, `H003` `dc6badc`, `H004` `d98de3b`.
+- Open blockers: `B001` (no Docker/Postgres/Redis running for live migrate/seed/api/runner tests), `B002` (untracked `docs/program/AGENTS.hearth.md`), `B003` (pre-existing `apps/web/next-env.d.ts` lint error).
+- Next exact step: `H005` — add typed Strata client wrapper, health probe and SSE event consumer (`Last-Event-ID` reconnect).
