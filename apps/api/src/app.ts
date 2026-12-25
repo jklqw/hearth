@@ -21,7 +21,9 @@ import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks
 import { sandboxRoutes } from "./routes/sandboxes.js";
 import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
+import { quotaRoutes } from "./routes/quota.js";
 import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
+import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
@@ -37,6 +39,7 @@ export interface AppDeps {
   keyProvider?: KeyDerivationProvider;
   strataHookHandler?: StrataHookHandler;
   driveUsageFetcher?: DriveUsageFetcher;
+  strataEventConsumer?: StrataEventConsumer;
 }
 
 declare module "fastify" {
@@ -48,6 +51,7 @@ declare module "fastify" {
     keyProvider?: KeyDerivationProvider;
     strataHookHandler?: StrataHookHandler;
     driveUsageFetcher?: DriveUsageFetcher;
+    strataEventConsumer?: StrataEventConsumer;
   }
 }
 
@@ -84,6 +88,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
   if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
   if (deps.driveUsageFetcher) app.decorate("driveUsageFetcher", deps.driveUsageFetcher);
+  if (deps.strataEventConsumer) {
+    app.decorate("strataEventConsumer", deps.strataEventConsumer);
+    app.addHook("onClose", async () => {
+      await deps.strataEventConsumer?.stop();
+    });
+  }
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
@@ -183,6 +193,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(sandboxRoutes);
   await app.register(checkpointRoutes);
   await app.register(usageRoutes);
+  await app.register(quotaRoutes);
 
   return app;
 }
