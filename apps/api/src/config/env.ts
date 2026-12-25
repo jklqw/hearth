@@ -52,6 +52,27 @@ const EnvSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.string().min(1).optional(),
   ),
+
+  // Optional comma-separated user IDs permitted to resolve suspended abuse incidents (H050).
+  ADMIN_USER_IDS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().optional(),
+  ),
+
+  // Per-user sliding-window rate limit for Hearth mutation endpoints (H052).
+  HEARTH_MUTATION_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
+  HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(3_600_000)
+    .default(60_000),
+
+  // Optional bearer token protecting GET /metrics (H053).
+  METRICS_TOKEN: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

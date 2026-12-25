@@ -51,6 +51,7 @@ export interface WakeOrchestratorDeps {
   pollIntervalMs?: number | undefined;
   maxWaitMs?: number | undefined;
   requestId?: string | undefined;
+  onWakeMetric?: ((outcome: string, durationSeconds: number) => void) | undefined;
 }
 
 export interface WakeResult {
@@ -89,6 +90,10 @@ export async function ensureSandboxRunning(
   deps: WakeOrchestratorDeps,
   params: { userId: string; sandboxId: string },
 ): Promise<WakeResult> {
+  const startedAt = Date.now();
+  const recordMetric = (outcome: string) => {
+    deps.onWakeMetric?.(outcome, Math.max(0, (Date.now() - startedAt) / 1000));
+  };
   const lockTtlMs = deps.lockTtlMs ?? 60_000;
   const pollIntervalMs = deps.pollIntervalMs ?? 50;
   const maxWaitMs = deps.maxWaitMs ?? 30_000;
@@ -102,6 +107,7 @@ export async function ensureSandboxRunning(
   }
 
   if (record.state === "running") {
+    recordMetric("already_running");
     return { record, role: "already_running" };
   }
 
@@ -145,6 +151,7 @@ export async function ensureSandboxRunning(
         throw AppError.notFound("SANDBOX_NOT_FOUND", "Sandbox not found");
       }
       if (refreshed.state === "running") {
+        recordMetric("follower");
         return { record: refreshed, role: "follower" };
       }
       // Probe if the lock vanished while sandbox is still not running (leader failed).
@@ -241,7 +248,11 @@ export async function ensureSandboxRunning(
       },
     });
 
+    recordMetric(role);
     return { record: updated, role };
+  } catch (err) {
+    recordMetric("error");
+    throw err;
   } finally {
     await deps.lock.release(lockKey, token);
   }

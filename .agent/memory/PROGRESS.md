@@ -11,15 +11,15 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H006** — `test(contract): verify Hearth Strata client against real stratad or fake-Strata harness` *(1fb8384)*
 - [x] **H007** — `docs(arch): document Hearth architecture and Strata boundary` *(51aa6a7)*
 
-## Phase H1 — Drive Sandbox Namespaces (`Drive` repo `feat/sandbox-namespaces`)
-- [ ] **H008** — `feat(drive): add opaque sandbox_blobs namespace and per-owner storage accounting`
-- [ ] **H009** — `security(drive): enforce per-owner isolation and constant-time service auth on sandbox_blobs`
-- [ ] **H010** — `feat(drive): add sandbox_home root folder kind with 409 locked_by_sandbox guard`
-- [ ] **H011** — `feat(drive): add separate sandbox_home file policy allowing source code and dotfiles`
-- [ ] **H012** — `feat(drive): add Home Sync API with atomic base_version commits and change feed`
-- [ ] **H013** — `feat(drive): add KeyProvider derivation endpoint for Hearth A.2 contract`
-- [ ] **H014** — `test(drive): add Drive sandbox_blobs, sandbox_home lock and policy regression tests`
-- [ ] **H015** — `docs(drive): document sandbox_blobs and sandbox_home APIs`
+## Phase H1 — Drive Sandbox Namespaces (`Drive` repo `feat/sandbox-namespaces`, tag `phase-h1-done`)
+- [x] **H008** — `feat(drive): add opaque sandbox_blobs namespace and per-owner storage accounting` *(Drive `24772e2`)*
+- [x] **H009** — `security(drive): enforce per-owner isolation and constant-time service auth on sandbox_blobs` *(Drive `5bec775`)*
+- [x] **H010** — `feat(drive): add sandbox_home root folder kind with 409 locked_by_sandbox guard` *(Drive `fdbe180`)*
+- [x] **H011** — `feat(drive): add separate sandbox_home file policy allowing source code and dotfiles` *(Drive `3863c65`)*
+- [x] **H012** — `feat(drive): add Home Sync API with atomic base_version commits and change feed` *(Drive `4e2da39`)*
+- [x] **H013** — `feat(drive): add KeyProvider derivation endpoint for Hearth A.2 contract` *(Drive `7257c1d`)*
+- [x] **H014** — `test(drive): add Drive sandbox_blobs, sandbox_home lock and policy regression tests` *(Drive `2dd3994`)*
+- [x] **H015** — `docs(drive): document sandbox_blobs and sandbox_home APIs` *(Drive `d6720f9`)*
 
 ## Phase H2 — Hearth Contract Server & Sandbox Lifecycle API (`phase/h2-lifecycle`)
 - [x] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive` *(ae1b232)*
@@ -64,14 +64,14 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)` *(6ff114d)*
 
 ## Phase H6 — Abuse Policy, Hardening, Operations & Release (`phase/h6-release`)
-- [ ] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events`
-- [ ] **H051** — `security(audit): add comprehensive security audit log and redaction verification across Hearth services`
-- [ ] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints`
-- [ ] **H053** — `feat(ops): add Prometheus metrics, structured logs and health/readiness probes for all Hearth services`
-- [ ] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config`
-- [ ] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite`
-- [ ] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide`
-- [ ] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report`
+- [x] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events` *(9f44cf0)*
+- [x] **H051** — `security(audit): add comprehensive security audit log and redaction verification across Hearth services` *(a659375)*
+- [x] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints` *(3b46278)*
+- [x] **H053** — `feat(ops): add Prometheus metrics, structured logs and health/readiness probes for all Hearth services` *(ed8c29f)*
+- [x] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config` *(b80dbfd)*
+- [x] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite` *(dee869d)*
+- [x] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide` *(0c98235)*
+- [x] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report` *(8299f0b)*
 
 ## Reserved (`H058`–`H069`)
 - [ ] **H058**–**H069** — *Reserved for post-v0.1 review fixes, staging soak drills, or optional Phase H7 / Zero-Knowledge `SessionKeyProvider` integration.*

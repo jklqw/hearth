@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { StrataEvent } from "@hearth/strata-client";
+import type { AbusePolicyHandler } from "./abuse-policy.js";
 
 export interface StrataEventStreamSource {
   streamEvents(params?: {
@@ -31,6 +32,7 @@ export interface StrataEventConsumerOptions {
   client: StrataEventStreamSource;
   repo: StrataEventRepository;
   publisher: StrataEventPublisher;
+  abusePolicy?: AbusePolicyHandler | undefined;
   logger?: Pick<FastifyBaseLogger, "debug" | "info" | "warn" | "error"> | undefined;
   owner?: string | undefined;
   sandboxId?: string | undefined;
@@ -83,6 +85,7 @@ export async function dispatchStrataEvent(
   repo: StrataEventRepository,
   publisher: StrataEventPublisher,
   logger?: Pick<FastifyBaseLogger, "debug" | "info" | "warn" | "error">,
+  abusePolicy?: AbusePolicyHandler,
 ): Promise<void> {
   const payload = payloadRecord(event);
   const serialized = JSON.stringify(event);
@@ -130,13 +133,23 @@ export async function dispatchStrataEvent(
         return;
       }
       const sandboxId = event.sandbox_id ?? (typeof payload.sandbox_id === "string" ? payload.sandbox_id : undefined);
-      await repo.createAbuseIncident({
-        ownerId,
-        strataSandboxId: sandboxId,
-        signal,
-        evidence: payload.evidence ?? payload,
-        throttled: Boolean(payload.throttled),
-      });
+      if (abusePolicy) {
+        await abusePolicy.handleAbuseSuspect({
+          ownerId,
+          strataSandboxId: sandboxId,
+          signal,
+          evidence: payload.evidence ?? payload,
+          throttled: Boolean(payload.throttled),
+        });
+      } else {
+        await repo.createAbuseIncident({
+          ownerId,
+          strataSandboxId: sandboxId,
+          signal,
+          evidence: payload.evidence ?? payload,
+          throttled: Boolean(payload.throttled),
+        });
+      }
       await publisher.publish(`abuse:${ownerId}`, serialized);
       if (sandboxId) {
         await publisher.publish(`sandbox:${sandboxId}`, serialized);
@@ -245,7 +258,13 @@ export class StrataEventConsumer {
             }
           }
 
-          await dispatchStrataEvent(event, this.opts.repo, this.opts.publisher, this.opts.logger);
+          await dispatchStrataEvent(
+            event,
+            this.opts.repo,
+            this.opts.publisher,
+            this.opts.logger,
+            this.opts.abusePolicy,
+          );
 
           if (event.id) {
             this.lastEventId = event.id;

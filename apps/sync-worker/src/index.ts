@@ -6,6 +6,8 @@ export * from "./conflict.js";
 export * from "./hydrate.js";
 export * from "./flush.js";
 export * from "./live-sync.js";
+export * from "./logger.js";
+export * from "./ops.js";
 
 export interface SyncWorkerConfig {
   strataBaseUrl: string;

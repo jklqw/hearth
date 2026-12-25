@@ -71,6 +71,8 @@ export async function sandboxTerminalRoutes(app: FastifyInstance): Promise<void>
         lock: new RedisWakeLock(app.redis),
         loadEntitlement: (uid) => loadUserEntitlement(app, uid),
         requestId: request.id,
+        onWakeMetric: (outcome, durationSeconds) =>
+          app.metrics.recordSandboxWake(outcome, durationSeconds),
       },
       { userId, sandboxId: id },
     );

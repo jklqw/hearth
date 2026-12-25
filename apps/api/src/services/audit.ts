@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { redactAuditMetadata } from "./redaction.js";
 
 export type AuditAction =
   | "auth.register"
@@ -7,7 +8,24 @@ export type AuditAction =
   | "auth.logout"
   | "workspace.create"
   | "workspace.delete"
-  | "workspace.rename";
+  | "workspace.rename"
+  | "sandbox.create"
+  | "sandbox.update"
+  | "sandbox.delete"
+  | "sandbox.evict"
+  | "checkpoint.create"
+  | "checkpoint.restore"
+  | "checkpoint.delete"
+  | "ssh_key.created"
+  | "ssh_key.deleted"
+  | "port.route.created"
+  | "port.visibility.changed"
+  | "port.route.deleted"
+  | "quota.threshold.reached"
+  | "quota.soft_block"
+  | "abuse.suspect.detected"
+  | "abuse.sandbox.suspended"
+  | "abuse.incident.resolved";
 
 export async function audit(
   prisma: PrismaClient,
@@ -21,6 +39,7 @@ export async function audit(
   },
 ): Promise<void> {
   try {
+    const sanitized = redactAuditMetadata(entry.metadata);
     await prisma.auditEvent.create({
       data: {
         action: entry.action,
@@ -28,7 +47,7 @@ export async function audit(
         userId: entry.userId ?? null,
         workspaceId: entry.workspaceId ?? null,
         requestId: entry.requestId ?? null,
-        metadataJson: entry.metadata ? JSON.parse(JSON.stringify(entry.metadata)) : undefined,
+        ...(sanitized !== undefined ? { metadataJson: sanitized as object } : {}),
       },
     });
   } catch {

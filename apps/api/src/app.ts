@@ -10,6 +10,7 @@ import { ZodError } from "zod";
 import type { AppEnv } from "./config/env.js";
 import { AppError } from "./lib/errors.js";
 import { healthRoutes } from "./routes/health.js";
+import { opsRoutes } from "./routes/ops.js";
 import { authRoutes } from "./routes/auth.js";
 import { workspaceRoutes } from "./routes/workspaces.js";
 import { fileRoutes } from "./routes/files.js";
@@ -23,18 +24,26 @@ import { sandboxTerminalRoutes } from "./routes/sandbox-terminals.js";
 import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
+import { abuseRoutes } from "./routes/abuse.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
 import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
 import { sandboxExecRoutes } from "./routes/sandbox-exec.js";
 import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
+import type { AbusePolicyHandler } from "./services/abuse-policy.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
+import {
+  createHearthMutationRateLimitHook,
+  type HearthRateLimitOptions,
+} from "./plugins/hearth-rate-limit.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
+import { createHearthMetrics, type HearthMetrics } from "@ide/contracts";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
 import type { KeyDerivationProvider } from "./services/key-provider.js";
+import { createPinoRedactConfig } from "./services/redaction.js";
 
 export interface AppDeps {
   env: AppEnv;
@@ -45,6 +54,10 @@ export interface AppDeps {
   strataHookHandler?: StrataHookHandler;
   driveUsageFetcher?: DriveUsageFetcher;
   strataEventConsumer?: StrataEventConsumer;
+  abusePolicy?: AbusePolicyHandler;
+  isAbuseAdmin?: (userId: string) => boolean;
+  hearthMutationRateLimit?: HearthRateLimitOptions;
+  metrics?: HearthMetrics;
 }
 
 declare module "fastify" {
@@ -57,6 +70,9 @@ declare module "fastify" {
     strataHookHandler?: StrataHookHandler;
     driveUsageFetcher?: DriveUsageFetcher;
     strataEventConsumer?: StrataEventConsumer;
+    abusePolicy?: AbusePolicyHandler;
+    isAbuseAdmin?: (userId: string) => boolean;
+    metrics: HearthMetrics;
   }
 }
 
@@ -66,23 +82,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
-      redact: {
-        paths: [
-          "req.headers.authorization",
-          "req.headers.cookie",
-          "*.password",
-          "*.token",
-          "*.secret",
-          "req.body.password",
-          "req.body.token",
-        ],
-        censor: "[redacted]",
-      },
+      redact: createPinoRedactConfig(),
       genReqId: () => randomUUID(),
     },
     trustProxy: false,
     bodyLimit: 5 * 1024 * 1024,
     requestIdHeader: "x-request-id",
+  });
+
+  const metrics = deps.metrics ?? createHearthMetrics();
+  app.decorate("metrics", metrics);
+  app.addHook("onResponse", async (request, reply) => {
+    metrics.recordHttpRequest("api", request.method, reply.statusCode);
   });
 
   app.decorate("env", env);
@@ -93,6 +104,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
   if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
   if (deps.driveUsageFetcher) app.decorate("driveUsageFetcher", deps.driveUsageFetcher);
+  if (deps.abusePolicy) app.decorate("abusePolicy", deps.abusePolicy);
+  if (deps.isAbuseAdmin) app.decorate("isAbuseAdmin", deps.isAbuseAdmin);
   if (deps.strataEventConsumer) {
     app.decorate("strataEventConsumer", deps.strataEventConsumer);
     app.addHook("onClose", async () => {
@@ -101,8 +114,24 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   }
 
   await app.register(helmet, {
-    contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    frameguard: { action: "deny" },
+    noSniff: true,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     crossOriginResourcePolicy: { policy: "same-site" },
+  });
+  app.addHook("onSend", async (_request, reply, payload) => {
+    if (!reply.hasHeader("permissions-policy")) {
+      reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    }
+    return payload;
   });
   await app.register(cors, {
     origin: env.WEB_ORIGIN.split(",").map((s) => s.trim()),
@@ -185,8 +214,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await authPlugin(app);
   await csrfPlugin(app);
   app.addHook("preHandler", csrfGuard);
+  app.addHook(
+    "preHandler",
+    createHearthMutationRateLimitHook(
+      deps.hearthMutationRateLimit ?? {
+        max: env.HEARTH_MUTATION_RATE_LIMIT_MAX,
+        windowMs: env.HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS,
+      },
+    ),
+  );
 
   await app.register(healthRoutes);
+  await app.register(opsRoutes);
   await app.register(authRoutes);
   await app.register(workspaceRoutes);
   await app.register(fileRoutes);
@@ -200,6 +239,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(checkpointRoutes);
   await app.register(usageRoutes);
   await app.register(quotaRoutes);
+  await app.register(abuseRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
   await app.register(sandboxHomeFileRoutes);

@@ -424,6 +424,8 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
         lock: new RedisWakeLock(app.redis),
         loadEntitlement: (userId) => loadUserEntitlement(app, userId),
         requestId: request.id,
+        onWakeMetric: (outcome, durationSeconds) =>
+          app.metrics.recordSandboxWake(outcome, durationSeconds),
       },
       { userId: user.id, sandboxId: id },
     );
