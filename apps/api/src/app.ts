@@ -20,6 +20,8 @@ import { strataKeysRoutes } from "./routes/strata-keys.js";
 import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks.js";
 import { sandboxRoutes } from "./routes/sandboxes.js";
 import { checkpointRoutes } from "./routes/checkpoints.js";
+import { usageRoutes } from "./routes/usage.js";
+import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
@@ -34,6 +36,7 @@ export interface AppDeps {
   strata?: HearthStrataClient;
   keyProvider?: KeyDerivationProvider;
   strataHookHandler?: StrataHookHandler;
+  driveUsageFetcher?: DriveUsageFetcher;
 }
 
 declare module "fastify" {
@@ -44,6 +47,7 @@ declare module "fastify" {
     strata?: HearthStrataClient;
     keyProvider?: KeyDerivationProvider;
     strataHookHandler?: StrataHookHandler;
+    driveUsageFetcher?: DriveUsageFetcher;
   }
 }
 
@@ -79,6 +83,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (strata) app.decorate("strata", strata);
   if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
   if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
+  if (deps.driveUsageFetcher) app.decorate("driveUsageFetcher", deps.driveUsageFetcher);
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
@@ -177,6 +182,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(strataHooksRoutes);
   await app.register(sandboxRoutes);
   await app.register(checkpointRoutes);
+  await app.register(usageRoutes);
 
   return app;
 }

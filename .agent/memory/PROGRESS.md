@@ -28,8 +28,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity` *(0ba34bb)*
 - [x] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)` *(e85b523)*
 - [x] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` *(aaecfb7)*
-- [x] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs` *(this commit)*
-- [ ] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata`
+- [x] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs` *(c84be47)*
+- [x] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata` *(this commit)*
 - [ ] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement`
 - [ ] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3`
 
