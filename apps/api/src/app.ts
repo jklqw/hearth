@@ -37,6 +37,7 @@ import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
 import type { KeyDerivationProvider } from "./services/key-provider.js";
+import { createPinoRedactConfig } from "./services/redaction.js";
 
 export interface AppDeps {
   env: AppEnv;
@@ -72,18 +73,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
-      redact: {
-        paths: [
-          "req.headers.authorization",
-          "req.headers.cookie",
-          "*.password",
-          "*.token",
-          "*.secret",
-          "req.body.password",
-          "req.body.token",
-        ],
-        censor: "[redacted]",
-      },
+      redact: createPinoRedactConfig(),
       genReqId: () => randomUUID(),
     },
     trustProxy: false,

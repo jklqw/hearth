@@ -1,5 +1,6 @@
 import type { PrismaClient, QuotaAlert } from "@prisma/client";
 import { evaluateQuotaLadder, type QuotaState } from "@ide/contracts";
+import { audit } from "./audit.js";
 
 export interface QuotaEventPublisher {
   publish(channel: string, message: string): Promise<void>;
@@ -75,6 +76,20 @@ export async function reconcileUserQuota(
           thresholdPct,
           usedBytes: usedBig,
           quotaBytes: quotaBig,
+        },
+      });
+      await audit(deps.prisma, {
+        action: thresholdPct === 100 ? "quota.soft_block" : "quota.threshold.reached",
+        outcome: "success",
+        userId: params.userId,
+        metadata: {
+          alertId: alertCreated.id,
+          thresholdPct,
+          state: ladder.state,
+          previousState,
+          usedBytes: Number(usedBig),
+          quotaBytes: Number(quotaBig),
+          softBlocked: ladder.softBlocked,
         },
       });
     }

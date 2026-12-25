@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
@@ -44,8 +44,63 @@ export function createHomeSyncHookHandler(callbacks: {
 }
 
 export interface DeliveryReplayGuard {
-  has(deliveryId: string): boolean;
-  record(deliveryId: string): void;
+  has(deliveryId: string): boolean | Promise<boolean>;
+  record(deliveryId: string): void | Promise<void>;
+}
+
+export interface RedisReplayClient {
+  exists(key: string): Promise<number>;
+  set(key: string, value: string, expiryMode: "EX", ttlSeconds: number, mode: "NX"): Promise<string | null>;
+}
+
+/**
+ * Multi-replica Redis-backed replay guard (`SET hearth:hook-delivery:<sha256> 1 EX 600 NX`).
+ * Falls back automatically to `InMemoryReplayGuard` if Redis errors or is unavailable.
+ */
+export class RedisDeliveryReplayGuard implements DeliveryReplayGuard {
+  private readonly redis: RedisReplayClient;
+  private readonly ttlSeconds: number;
+  private readonly fallback: InMemoryReplayGuard;
+  private readonly onFallback?: ((reason: string) => void) | undefined;
+
+  constructor(
+    redis: RedisReplayClient,
+    ttlMs = DEFAULT_REPLAY_WINDOW_MS,
+    onFallback?: (reason: string) => void,
+    nowFn: () => number = Date.now,
+  ) {
+    this.redis = redis;
+    this.ttlSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
+    this.fallback = new InMemoryReplayGuard(ttlMs, nowFn);
+    this.onFallback = onFallback;
+  }
+
+  private key(deliveryId: string): string {
+    const digest = createHash("sha256").update(deliveryId, "utf8").digest("hex");
+    return `hearth:hook-delivery:${digest}`;
+  }
+
+  async has(deliveryId: string): Promise<boolean> {
+    if (this.fallback.has(deliveryId)) {
+      return true;
+    }
+    try {
+      const exists = await this.redis.exists(this.key(deliveryId));
+      return exists > 0;
+    } catch (err) {
+      this.onFallback?.(err instanceof Error ? err.message : "redis_exists_failed");
+      return this.fallback.has(deliveryId);
+    }
+  }
+
+  async record(deliveryId: string): Promise<void> {
+    try {
+      await this.redis.set(this.key(deliveryId), "1", "EX", this.ttlSeconds, "NX");
+    } catch (err) {
+      this.onFallback?.(err instanceof Error ? err.message : "redis_set_failed");
+      this.fallback.record(deliveryId);
+    }
+  }
 }
 
 export class InMemoryReplayGuard implements DeliveryReplayGuard {
@@ -134,7 +189,13 @@ export async function strataHooksRoutes(
 ): Promise<void> {
   const secret = opts.secret ?? app.env.STRATA_HOOK_SECRET;
   const handler = opts.handler ?? app.strataHookHandler ?? noopHandler;
-  const replayGuard = opts.replayGuard ?? new InMemoryReplayGuard();
+  const replayGuard =
+    opts.replayGuard ??
+    (app.hasDecorator("redis") && app.redis
+      ? new RedisDeliveryReplayGuard(app.redis, DEFAULT_REPLAY_WINDOW_MS, (reason) => {
+          app.log.warn({ reason }, "hook replay guard falling back to in-memory store");
+        })
+      : new InMemoryReplayGuard());
   const nowSecondsFn = opts.nowSecondsFn ?? (() => Math.floor(Date.now() / 1000));
 
   // Preserve exact raw wire bytes for HMAC verification inside this plugin scope.
@@ -219,7 +280,7 @@ export async function strataHooksRoutes(
       });
     }
 
-    if (deliveryId && replayGuard.has(deliveryId)) {
+    if (deliveryId && (await replayGuard.has(deliveryId))) {
       return reply.status(409).send({
         code: "duplicate_delivery",
         message: "Delivery ID already processed",
@@ -245,7 +306,7 @@ export async function strataHooksRoutes(
     }
 
     if (deliveryId) {
-      replayGuard.record(deliveryId);
+      await replayGuard.record(deliveryId);
     }
 
     return reply.status(200).send({ ok: true, event: payload.event });
