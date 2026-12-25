@@ -43,14 +43,14 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H032** — `test(sync): add two-way sync, conflict, overflow-resync and post_stop durability tests` *(fa6d8dc)*
 
 ## Phase H4 — Access Channels: Terminal, SSH Gateway & Port Proxy (`phase/h4-access`)
-- [ ] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY`
-- [ ] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)`
-- [ ] **H035** — `feat(ssh): build apps/ssh-gateway (pubkey-only SSH -> wake-on-use -> Strata PTY)`
-- [ ] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit`
-- [ ] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)`
-- [ ] **H038** — `feat(proxy): build apps/port-proxy routing HTTPS/WS to Strata TCP tunnel`
-- [ ] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits`
-- [ ] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy`
+- [x] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY` *(bf86507)*
+- [x] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)` *(b568e45)*
+- [x] **H035** — `feat(ssh): build apps/ssh-gateway (pubkey-only SSH -> wake-on-use -> Strata PTY)` *(90361fa)*
+- [x] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit` *(3302e7a)*
+- [x] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)` *(bd87317)*
+- [x] **H038** — `feat(proxy): build apps/port-proxy routing HTTPS/WS to Strata TCP tunnel` *(1af08e4)*
+- [x] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits` *(4e4a7ff)*
+- [x] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy` *(7a1aafa)*
 
 ## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
 - [ ] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`

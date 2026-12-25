@@ -242,6 +242,20 @@ export interface StrataEvent {
   ts?: string | undefined;
 }
 
+export interface ListeningPort {
+  port: number;
+  protocol: "tcp" | "tcp6" | string;
+  address: string;
+  state: string;
+  inode?: number | undefined;
+  uid?: number | undefined;
+}
+
+export interface PortsListResponse {
+  sandbox_id: string;
+  ports: ListeningPort[];
+}
+
 export interface StrataClientOptions {
   baseUrl: string;
   token?: string | undefined;

@@ -11,6 +11,7 @@ const EnvSchema = z.object({
   API_HOST: z.string().default("127.0.0.1"),
   API_PUBLIC_URL: z.string().url().default("http://localhost:3001"),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
+  PREVIEW_DOMAIN: z.string().min(1).default("preview.localhost"),
 
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
   RUNNER_SHARED_SECRET: z

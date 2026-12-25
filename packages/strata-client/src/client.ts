@@ -13,6 +13,7 @@ import type {
   OOMHistoryResponse,
   OwnerStatsResponse,
   OwnerUsage,
+  PortsListResponse,
   Sandbox,
   SandboxStatsResponse,
   SandboxUsage,
@@ -378,6 +379,15 @@ export class StrataClient {
   portTunnelURL(sandboxId: string, port: number): string {
     const wsBase = this.baseUrl.replace(/^http/, "ws");
     return `${wsBase}/v1/sandboxes/${encodeURIComponent(sandboxId)}/ports/${port}/tunnel`;
+  }
+
+  listSandboxPorts(sandboxId: string, opts?: RequestOptions): Promise<PortsListResponse> {
+    return this.requestJSON(
+      "GET",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/ports`,
+      undefined,
+      opts,
+    );
   }
 
   async *streamEvents(params?: {
