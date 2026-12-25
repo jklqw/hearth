@@ -61,7 +61,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H046** — `feat(web): add Ports panel (live discovered ports, private/public toggle, copy URL) and SSH Keys settings` *(6f0c5c3)*
 - [x] **H047** — `feat(web): add Quota 80/95/100% banners and Capacity Exceeded stop-candidate modal` *(c8f2e32)*
 - [x] **H048** — `feat(drive-ui): add live Sandboxes panel inside Drive UI (RAM/CPU + Home/System/Checkpoints breakdown)` *(Drive `feat/sandboxes-panel` `bf8fc22`)*
-- [x] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)` *(in-commit)*
+- [x] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)` *(6ff114d)*
 
 ## Phase H6 — Abuse Policy, Hardening, Operations & Release (`phase/h6-release`)
 - [ ] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events`
