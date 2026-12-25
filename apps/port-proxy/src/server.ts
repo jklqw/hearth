@@ -8,6 +8,15 @@ import {
 } from "node:http";
 import { Duplex } from "node:stream";
 import WebSocket from "ws";
+import {
+  InMemoryProxyRateLimiter,
+  isAllowedPrivateWsOrigin,
+  isAllowedProxyPort,
+  isolateProxyRequestHeaders,
+  isolateProxyResponseHeaders,
+  validatePreviewHostHeader,
+  type ProxyRateLimiter,
+} from "./security.js";
 
 const WS_OPEN = 1;
 
@@ -38,26 +47,23 @@ export interface PortProxyDeps {
   buildTunnelEndpoint(strataSandboxId: string, port: number): TunnelEndpoint;
   wakeSandbox?(ownerId: string, sandboxId: string): Promise<void>;
   upstreamTimeoutMs?: number | undefined;
-  /** Optional raw-header sanitizer hooks (hardened in H039 security.ts). */
+  protectedCookies?: readonly string[] | undefined;
+  rateLimiter?: ProxyRateLimiter | undefined;
+  /** Optional override header sanitizer hooks (defaults to H039 cookie-isolation sanitizers). */
   sanitizeRequestHeaders?(headers: IncomingHttpHeaders, route: ResolvedPortRoute): Record<string, string | string[]>;
   sanitizeResponseHeaders?(headers: IncomingHttpHeaders, route: ResolvedPortRoute): Record<string, string | string[]>;
 }
 
 /**
- * Extracts the single subdomain label from a Host header matching `<label>.<previewDomain>`.
+ * Extracts the single subdomain label from a strictly validated Host header
+ * matching `<label>.<previewDomain>`.
  */
 export function extractPreviewSubdomain(
   hostHeader: string | undefined,
   previewDomain: string,
+  rawHeaders?: readonly string[],
 ): string | null {
-  if (!hostHeader) return null;
-  const hostNoPort = hostHeader.split(":")[0]?.trim().toLowerCase() ?? "";
-  const base = previewDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-  const suffix = `.${base}`;
-  if (!hostNoPort.endsWith(suffix)) return null;
-  const label = hostNoPort.slice(0, -suffix.length);
-  if (!label || label.includes(".")) return null;
-  return label;
+  return validatePreviewHostHeader(hostHeader, previewDomain, rawHeaders)?.subdomain ?? null;
 }
 
 /**
@@ -139,48 +145,103 @@ function openTunnelDuplex(endpoint: TunnelEndpoint, timeoutMs: number): Promise<
   });
 }
 
-function sendJson(res: ServerResponse, status: number, code: string, message: string): void {
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  code: string,
+  message: string,
+  extraHeaders?: Record<string, string>,
+): void {
   const body = Buffer.from(JSON.stringify({ error: { code, message } }));
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Content-Length": String(body.length),
+    ...extraHeaders,
   });
   res.end(body);
 }
 
-function sendRawHttpError(socket: Duplex, status: number, reason: string): void {
+function sendRawHttpError(
+  socket: Duplex,
+  status: number,
+  reason: string,
+  extraHeaders?: Record<string, string>,
+): void {
   if (socket.destroyed) return;
-  socket.write(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  const extras = extraHeaders
+    ? Object.entries(extraHeaders)
+        .map(([k, v]) => `${k}: ${v}\r\n`)
+        .join("")
+    : "";
+  socket.write(
+    `HTTP/1.1 ${status} ${reason}\r\n${extras}Connection: close\r\nContent-Length: 0\r\n\r\n`,
+  );
   socket.destroy();
-}
-
-function defaultCopyHeaders(headers: IncomingHttpHeaders): Record<string, string | string[]> {
-  const out: Record<string, string | string[]> = {};
-  for (const [k, v] of Object.entries(headers)) {
-    if (v !== undefined) out[k] = v;
-  }
-  return out;
 }
 
 /**
  * Creates Hearth's HTTP + WebSocket preview port proxy routing requests over
  * Strata's binary TCP-over-WebSocket tunnel (`/v1/sandboxes/{id}/ports/{port}/tunnel`).
  * Routes are private by default unless `route.isPublic === true`.
+ *
+ * Security invariants (H039, ON by default):
+ * - Strict Host-header validation against `previewDomain` (no duplicates/IPs/control-plane).
+ * - Strips Hearth session/CSRF cookies & sensitive headers before forwarding upstream.
+ * - Rewrites/drops unsafe `Set-Cookie` headers (strips `Domain=`, blocks protected cookie names).
+ * - Validates Origin on private WS upgrades and enforces allowed port range + rate limits.
  */
 export function createPortProxyServer(deps: PortProxyDeps): Server {
   const timeoutMs = deps.upstreamTimeoutMs ?? 15_000;
-  const sanitizeReq = deps.sanitizeRequestHeaders ?? ((h) => defaultCopyHeaders(h));
-  const sanitizeRes = deps.sanitizeResponseHeaders ?? ((h) => defaultCopyHeaders(h));
+  const rateLimiter = deps.rateLimiter ?? new InMemoryProxyRateLimiter();
+  const sanitizeReq =
+    deps.sanitizeRequestHeaders ??
+    ((h: IncomingHttpHeaders, _route: ResolvedPortRoute, preserveUpgrade = false) =>
+      isolateProxyRequestHeaders(h, {
+        protectedCookies: deps.protectedCookies,
+        preserveUpgrade,
+      }));
+  const sanitizeRes =
+    deps.sanitizeResponseHeaders ??
+    ((h: IncomingHttpHeaders) =>
+      isolateProxyResponseHeaders(h, { protectedCookies: deps.protectedCookies }));
 
   async function authorize(
     req: IncomingMessage,
     subdomain: string,
-  ): Promise<{ ok: true; route: ResolvedPortRoute } | { ok: false; status: number; code: string; message: string }> {
+    normalizedHost: string,
+    isUpgrade: boolean,
+  ): Promise<
+    | { ok: true; route: ResolvedPortRoute }
+    | { ok: false; status: number; code: string; message: string; headers?: Record<string, string> }
+  > {
+    const clientIp = req.socket.remoteAddress ?? "unknown";
+    const rl = await rateLimiter.consume(clientIp, subdomain);
+    if (!rl.allowed) {
+      return {
+        ok: false,
+        status: 429,
+        code: "rate_limited",
+        message: "Too many requests",
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      };
+    }
+
     const route = await deps.resolveRoute(subdomain);
     if (!route) {
       return { ok: false, status: 404, code: "route_not_found", message: "Preview route not found" };
     }
+    if (!isAllowedProxyPort(route.port)) {
+      return { ok: false, status: 403, code: "port_forbidden", message: "Target port is not permitted" };
+    }
     if (!route.isPublic) {
+      if (isUpgrade && !isAllowedPrivateWsOrigin(req.headers.origin, normalizedHost)) {
+        return {
+          ok: false,
+          status: 403,
+          code: "invalid_origin",
+          message: "Cross-origin WebSocket upgrade rejected",
+        };
+      }
       const caller = await deps.authenticateRequest(req);
       if (!caller) {
         return { ok: false, status: 401, code: "unauthenticated", message: "Authentication required" };
@@ -196,21 +257,25 @@ export function createPortProxyServer(deps: PortProxyDeps): Server {
   }
 
   const server = createServer(async (req, res) => {
-    const subdomain = extractPreviewSubdomain(req.headers.host, deps.previewDomain);
-    if (!subdomain) {
-      sendJson(res, 404, "route_not_found", "Unknown preview host");
+    const validatedHost = validatePreviewHostHeader(
+      req.headers.host,
+      deps.previewDomain,
+      req.rawHeaders,
+    );
+    if (!validatedHost) {
+      sendJson(res, 400, "invalid_host", "Invalid preview Host header");
       return;
     }
 
     let auth: Awaited<ReturnType<typeof authorize>>;
     try {
-      auth = await authorize(req, subdomain);
+      auth = await authorize(req, validatedHost.subdomain, validatedHost.normalizedHost, false);
     } catch {
       sendJson(res, 502, "upstream_error", "Failed to authorize or wake sandbox");
       return;
     }
     if (!auth.ok) {
-      sendJson(res, auth.status, auth.code, auth.message);
+      sendJson(res, auth.status, auth.code, auth.message, auth.headers);
       return;
     }
 
@@ -226,9 +291,15 @@ export function createPortProxyServer(deps: PortProxyDeps): Server {
       return;
     }
 
-    const outHeaders = sanitizeReq(req.headers, route);
+    const outHeaders = deps.sanitizeRequestHeaders
+      ? deps.sanitizeRequestHeaders(req.headers, route)
+      : isolateProxyRequestHeaders(req.headers, {
+          protectedCookies: deps.protectedCookies,
+          preserveUpgrade: false,
+        });
     outHeaders.connection = "close";
     outHeaders.host = `127.0.0.1:${route.port}`;
+    void sanitizeReq;
 
     const proxyReq = httpRequest(
       {
@@ -265,25 +336,33 @@ export function createPortProxyServer(deps: PortProxyDeps): Server {
   });
 
   server.on("upgrade", async (req, clientSocket, head) => {
-    const subdomain = extractPreviewSubdomain(req.headers.host, deps.previewDomain);
-    if (!subdomain) {
-      sendRawHttpError(clientSocket, 404, "Not Found");
+    const validatedHost = validatePreviewHostHeader(
+      req.headers.host,
+      deps.previewDomain,
+      req.rawHeaders,
+    );
+    if (!validatedHost) {
+      sendRawHttpError(clientSocket, 400, "Bad Request");
       return;
     }
 
     let auth: Awaited<ReturnType<typeof authorize>>;
     try {
-      auth = await authorize(req, subdomain);
+      auth = await authorize(req, validatedHost.subdomain, validatedHost.normalizedHost, true);
     } catch {
       sendRawHttpError(clientSocket, 502, "Bad Gateway");
       return;
     }
     if (!auth.ok) {
-      sendRawHttpError(
-        clientSocket,
-        auth.status,
-        auth.status === 401 ? "Unauthorized" : auth.status === 403 ? "Forbidden" : "Not Found",
-      );
+      const reason =
+        auth.status === 401
+          ? "Unauthorized"
+          : auth.status === 403
+            ? "Forbidden"
+            : auth.status === 429
+              ? "Too Many Requests"
+              : "Not Found";
+      sendRawHttpError(clientSocket, auth.status, reason, auth.headers);
       return;
     }
 
@@ -300,7 +379,12 @@ export function createPortProxyServer(deps: PortProxyDeps): Server {
     }
 
     // Re-serialize HTTP Upgrade request with sanitized headers over raw TCP tunnel.
-    const outHeaders = sanitizeReq(req.headers, route);
+    const outHeaders = deps.sanitizeRequestHeaders
+      ? deps.sanitizeRequestHeaders(req.headers, route)
+      : isolateProxyRequestHeaders(req.headers, {
+          protectedCookies: deps.protectedCookies,
+          preserveUpgrade: true,
+        });
     outHeaders.host = `127.0.0.1:${route.port}`;
     const lines = [`${req.method ?? "GET"} ${req.url ?? "/"} HTTP/1.1`];
     for (const [k, v] of Object.entries(outHeaders)) {
