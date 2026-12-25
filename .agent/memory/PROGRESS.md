@@ -49,8 +49,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit` *(3302e7a)*
 - [x] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)` *(bd87317)*
 - [x] **H038** — `feat(proxy): build apps/port-proxy routing HTTPS/WS to Strata TCP tunnel` *(1af08e4)*
-- [x] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits` *(in-commit)*
-- [ ] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy`
+- [x] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits` *(4e4a7ff)*
+- [x] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy` *(in-commit)*
 
 ## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
 - [ ] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`

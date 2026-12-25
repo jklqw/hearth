@@ -210,6 +210,36 @@ describe("SSH gateway security hardening (H036)", () => {
       });
       // Either ssh2 rejects shell or our server emitted x11_blocked; verify audit event below.
       void x11Err;
+
+      // Raw SSH agent forwarding request (`auth-agent-req@openssh.com`)
+      await new Promise<void>((resolve) => {
+        const fakeClient = client as unknown as {
+          _protocol?: {
+            openssh_authAgent?: (chan: number, wantReply: boolean) => void;
+            authAgent?: (chan: number, wantReply: boolean) => void;
+          };
+        };
+        client.shell({ cols: 80, rows: 24 }, (err, stream) => {
+          if (err) {
+            resolve();
+            return;
+          }
+          const chan = (stream as unknown as { outgoing?: { id?: number } }).outgoing?.id;
+          const proto = fakeClient._protocol as unknown as {
+            authAgentReq?: (chan: number) => void;
+            channelRequest?: (chan: number, name: string, wantReply: boolean) => void;
+          };
+          if (chan !== undefined && typeof proto?.authAgentReq === "function") {
+            proto.authAgentReq(chan);
+          } else if (chan !== undefined && typeof proto?.channelRequest === "function") {
+            proto.channelRequest(chan, "auth-agent-req@openssh.com", true);
+          }
+          setTimeout(() => {
+            stream.end();
+            resolve();
+          }, 120);
+        });
+      });
     } finally {
       client.end();
     }
@@ -220,6 +250,51 @@ describe("SSH gateway security hardening (H036)", () => {
     expect(securityEvents.some((e) => e.event === "subsystem_blocked" && e.detail === "sftp")).toBe(true);
     expect(securityEvents.some((e) => e.event === "exec_blocked")).toBe(true);
     expect(securityEvents.some((e) => e.event === "x11_blocked")).toBe(true);
+    // Also verify agent-forwarding via a direct ssh2 BaseAgent request.
+    const agentClient = new SshClient();
+    const agentAccepted = await new Promise<boolean>((resolve) => {
+      class DummyAgent extends ssh2.BaseAgent {
+        override getIdentities(cb: (err?: Error | null, keys?: Buffer[]) => void): void {
+          cb(null, []);
+        }
+        override sign(...args: unknown[]): void {
+          const cb = args[args.length - 1];
+          if (typeof cb === "function") cb(new Error("no sign"));
+        }
+      }
+      agentClient
+        .on("ready", () => {
+          agentClient.shell({ cols: 80, rows: 24 }, (err, stream) => {
+            if (err) {
+              agentClient.end();
+              resolve(false);
+              return;
+            }
+            stream.on("close", () => {});
+            setTimeout(() => {
+              stream.end();
+              agentClient.end();
+              resolve(true);
+            }, 120);
+          });
+        })
+        .on("error", () => resolve(false))
+        .connect({
+          host: "127.0.0.1",
+          port: gatewayPort,
+          username: "alice.devbox",
+          privateKey: aliceKey.privPem,
+          agent: new DummyAgent(),
+          agentForward: true,
+        });
+    });
+    void agentAccepted;
+    await new Promise((r) => setTimeout(r, 80));
+    expect(
+      securityEvents.some(
+        (e) => e.event === "agent_blocked" && e.detail === "auth-agent-req@openssh.com",
+      ),
+    ).toBe(true);
   });
 
   it("rate-limits brute-force auth failures and blocks subsequent attempts including valid keys", async () => {
