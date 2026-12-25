@@ -154,6 +154,15 @@ export interface HomeFileResponse {
   size: number;
 }
 
+export interface SandboxExecResult {
+  sandboxId: string;
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  durationMs: number;
+  truncated: boolean;
+}
+
 export const hearthApi = {
   listSandboxes: () => api<{ sandboxes: SandboxSummary[] }>("/api/v1/sandboxes"),
 
@@ -229,6 +238,12 @@ export const hearthApi = {
       `/api/v1/sandboxes/${encodeURIComponent(id)}/home/files?path=${encodeURIComponent(path)}`,
       { method: "DELETE" },
     ),
+
+  execInSandbox: (id: string, cmd: string[], cwd?: string, timeoutS = 30) =>
+    api<SandboxExecResult>(`/api/v1/sandboxes/${encodeURIComponent(id)}/exec`, {
+      method: "POST",
+      body: { cmd, ...(cwd ? { cwd } : {}), timeoutS },
+    }),
 };
 
 export function formatBytes(bytes: number): string {

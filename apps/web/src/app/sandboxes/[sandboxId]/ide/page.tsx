@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Save,
   Sun,
+  TerminalSquare,
   Trash2,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   type HomeTreeEntry,
   type SandboxSummary,
 } from "@/lib/hearth-api";
+import { SandboxBottomPanel } from "@/components/SandboxBottomPanel";
 import { SandboxStateBadge } from "@/components/SandboxStateBadge";
 
 const Editor = dynamic(() => import("@monaco-editor/react").then((m) => m.default), { ssr: false });
@@ -71,6 +73,7 @@ export default function SandboxIdePage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [newFilePath, setNewFilePath] = useState("");
   const [showNewFile, setShowNewFile] = useState(false);
+  const [showDrawer, setShowDrawer] = useState(true);
 
   const [conflict, setConflict] = useState<{
     path: string;
@@ -88,6 +91,14 @@ export default function SandboxIdePage() {
       setTheme(saved);
       document.documentElement.dataset.theme = saved;
     }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "`") {
+        e.preventDefault();
+        setShowDrawer((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   function toggleTheme() {
@@ -326,6 +337,17 @@ export default function SandboxIdePage() {
             {activeTab.saving ? "Saving…" : "Save"}
           </button>
         )}
+        <button
+          onClick={() => setShowDrawer((v) => !v)}
+          style={{
+            ...iconBtn,
+            background: showDrawer ? "var(--bg-panel)" : "transparent",
+          }}
+          aria-label="Toggle terminal panel"
+          title="Toggle Terminal (Ctrl+`)"
+        >
+          <TerminalSquare size={15} strokeWidth={1.6} />
+        </button>
         <button onClick={toggleTheme} style={iconBtn} aria-label="Toggle theme">
           {theme === "dark" ? <Sun size={15} strokeWidth={1.6} /> : <Moon size={15} strokeWidth={1.6} />}
         </button>
@@ -456,78 +478,95 @@ export default function SandboxIdePage() {
 
             <PanelResizeHandle style={{ width: 2, background: "var(--border)" }} />
 
-            {/* Editor Column */}
+            {/* Editor + Bottom Drawer Column */}
             <Panel defaultSize={80} minSize={40}>
-              <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-                {/* Tabs */}
-                <div style={{ display: "flex", alignItems: "center", height: 34, borderBottom: "1px solid var(--border)", background: "var(--bg-surface)", overflowX: "auto" }}>
-                  {tabs.map((t) => {
-                    const isActive = t.path === activePath;
-                    return (
-                      <div
-                        key={t.path}
-                        onClick={() => setActivePath(t.path)}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "0 10px",
-                          height: "100%",
-                          borderRight: "1px solid var(--border)",
-                          background: isActive ? "var(--bg-canvas)" : "transparent",
-                          color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                          fontSize: 12,
-                          cursor: "pointer",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        <span>{t.path.split("/").pop()}</span>
-                        {t.dirty && <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--warning)" }} />}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            closeTab(t.path);
-                          }}
-                          style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "flex" }}
-                          aria-label={`Close ${t.path}`}
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Monaco pane */}
-                <div style={{ flex: 1, minHeight: 0 }}>
-                  {activeTab ? (
-                    <Editor
-                      height="100%"
-                      theme={theme === "dark" ? "vs-dark" : "light"}
-                      language={detectLanguage(activeTab.path)}
-                      value={activeTab.content}
-                      onChange={(val) => updateTabContent(activeTab.path, val ?? "")}
-                      onMount={(editor, monaco) => {
-                        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-                          if (activePath) void saveTab(activePath);
-                        });
-                      }}
-                      options={{
-                        fontSize: 13,
-                        fontFamily: '"JetBrains Mono", "Fira Code", monospace',
-                        automaticLayout: true,
-                        scrollBeyondLastLine: false,
-                        minimap: { enabled: false },
-                        padding: { top: 8 },
-                      }}
-                    />
-                  ) : (
-                    <div style={{ height: "100%", display: "grid", placeItems: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                      Select a file from the explorer to edit.
+              <PanelGroup direction="vertical">
+                <Panel defaultSize={showDrawer ? 68 : 100} minSize={25}>
+                  <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                    {/* Tabs */}
+                    <div style={{ display: "flex", alignItems: "center", height: 34, borderBottom: "1px solid var(--border)", background: "var(--bg-surface)", overflowX: "auto" }}>
+                      {tabs.map((t) => {
+                        const isActive = t.path === activePath;
+                        return (
+                          <div
+                            key={t.path}
+                            onClick={() => setActivePath(t.path)}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              padding: "0 10px",
+                              height: "100%",
+                              borderRight: "1px solid var(--border)",
+                              background: isActive ? "var(--bg-canvas)" : "transparent",
+                              color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+                              fontSize: 12,
+                              cursor: "pointer",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            <span>{t.path.split("/").pop()}</span>
+                            {t.dirty && <span style={{ width: 6, height: 6, borderRadius: 3, background: "var(--warning)" }} />}
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                closeTab(t.path);
+                              }}
+                              style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "flex" }}
+                              aria-label={`Close ${t.path}`}
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
-                </div>
-              </div>
+
+                    {/* Monaco pane */}
+                    <div style={{ flex: 1, minHeight: 0 }}>
+                      {activeTab ? (
+                        <Editor
+                          height="100%"
+                          theme={theme === "dark" ? "vs-dark" : "light"}
+                          language={detectLanguage(activeTab.path)}
+                          value={activeTab.content}
+                          onChange={(val) => updateTabContent(activeTab.path, val ?? "")}
+                          onMount={(editor, monaco) => {
+                            editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+                              if (activePath) void saveTab(activePath);
+                            });
+                          }}
+                          options={{
+                            fontSize: 13,
+                            fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+                            automaticLayout: true,
+                            scrollBeyondLastLine: false,
+                            minimap: { enabled: false },
+                            padding: { top: 8 },
+                          }}
+                        />
+                      ) : (
+                        <div style={{ height: "100%", display: "grid", placeItems: "center", color: "var(--text-muted)", fontSize: 13 }}>
+                          Select a file from the explorer to edit.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </Panel>
+
+                {showDrawer && (
+                  <>
+                    <PanelResizeHandle style={{ height: 2, background: "var(--border)" }} />
+                    <Panel defaultSize={32} minSize={15} maxSize={65}>
+                      <SandboxBottomPanel
+                        sandboxId={sandboxId}
+                        theme={theme}
+                        onClose={() => setShowDrawer(false)}
+                      />
+                    </Panel>
+                  </>
+                )}
+              </PanelGroup>
             </Panel>
           </PanelGroup>
         </div>
