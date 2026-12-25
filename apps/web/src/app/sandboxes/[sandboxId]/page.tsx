@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { SandboxShell, iconBtnStyle } from "@/components/SandboxShell";
 import { SandboxStateBadge } from "@/components/SandboxStateBadge";
+import { SandboxCheckpointsPanel } from "@/components/SandboxCheckpointsPanel";
 import { Sparkline } from "@/components/Sparkline";
 import {
   formatBytes,
@@ -438,6 +439,8 @@ export default function SandboxDetailPage() {
               </table>
             )}
           </section>
+
+          <SandboxCheckpointsPanel sandboxId={sandbox.id} />
         </>
       )}
     </SandboxShell>

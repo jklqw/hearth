@@ -163,6 +163,27 @@ export interface SandboxExecResult {
   truncated: boolean;
 }
 
+export interface CheckpointItem {
+  id: string;
+  sandbox_id: string;
+  owner_id: string;
+  scope: string;
+  kind: string;
+  label?: string;
+  pinned?: boolean;
+  seq: number;
+  manifest_hash: string;
+  total_bytes?: number;
+  created_at: string;
+}
+
+export interface DiffResult {
+  added?: string[];
+  modified?: string[];
+  deleted?: string[];
+  [key: string]: unknown;
+}
+
 export const hearthApi = {
   listSandboxes: () => api<{ sandboxes: SandboxSummary[] }>("/api/v1/sandboxes"),
 
@@ -244,6 +265,43 @@ export const hearthApi = {
       method: "POST",
       body: { cmd, ...(cwd ? { cwd } : {}), timeoutS },
     }),
+
+  listCheckpoints: (id: string) =>
+    api<{ checkpoints: CheckpointItem[] }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/checkpoints`,
+    ),
+
+  createCheckpoint: (
+    id: string,
+    payload: { scope?: "both" | "home" | "system"; label?: string; kind?: "manual" | "auto" },
+  ) =>
+    api<{ jobId: string }>(`/api/v1/sandboxes/${encodeURIComponent(id)}/checkpoints`, {
+      method: "POST",
+      body: payload,
+    }),
+
+  restoreCheckpoint: (id: string, checkpointId: string) =>
+    api<{ jobId: string }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/checkpoints/${encodeURIComponent(checkpointId)}/restore`,
+      { method: "POST", body: {} },
+    ),
+
+  deleteCheckpoint: (id: string, checkpointId: string) =>
+    api<void>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/checkpoints/${encodeURIComponent(checkpointId)}`,
+      { method: "DELETE" },
+    ),
+
+  cloneSandbox: (id: string, payload: { name: string; checkpointId?: string }) =>
+    api<{ sandbox: SandboxSummary }>(`/api/v1/sandboxes/${encodeURIComponent(id)}/clone`, {
+      method: "POST",
+      body: payload,
+    }),
+
+  diffSandbox: (id: string, against?: string) =>
+    api<DiffResult>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/diff${against ? `?against=${encodeURIComponent(against)}` : ""}`,
+    ),
 };
 
 export function formatBytes(bytes: number): string {
