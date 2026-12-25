@@ -3,6 +3,7 @@ export * from "./state.js";
 export * from "./clients.js";
 export * from "./hydrate.js";
 export * from "./flush.js";
+export * from "./live-sync.js";
 
 export interface SyncWorkerConfig {
   strataBaseUrl: string;
