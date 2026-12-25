@@ -386,6 +386,42 @@ export class HearthStrataClient {
     );
   }
 
+  restoreCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<JobResponse> {
+    return this.run("restoreCheckpoint", () =>
+      this.raw.restoreCheckpoint(sandboxId, checkpointId, this.withTimeout(opts)),
+    );
+  }
+
+  deleteCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<void> {
+    return this.run("deleteCheckpoint", () =>
+      this.raw.deleteCheckpoint(sandboxId, checkpointId, this.withTimeout(opts)),
+    );
+  }
+
+  cloneSandbox(
+    sandboxId: string,
+    req: { owner_id: string; name: string; checkpoint_id?: string | undefined },
+    opts?: RequestOptions,
+  ): Promise<Sandbox> {
+    return this.run("cloneSandbox", () =>
+      this.raw.cloneSandbox(sandboxId, req, this.withTimeout(opts)),
+    );
+  }
+
+  diffSandbox(sandboxId: string, against?: string, opts?: RequestOptions): Promise<unknown> {
+    return this.run("diffSandbox", () =>
+      this.raw.diffSandbox(sandboxId, against, this.withTimeout(opts)),
+    );
+  }
+
   getJob(jobId: string, opts?: RequestOptions): Promise<Job> {
     return this.run("getJob", () => this.raw.getJob(jobId, this.withTimeout(opts)));
   }

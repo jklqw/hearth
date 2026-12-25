@@ -27,8 +27,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H018** — `security(hooks): implement A.3 signed pre_start and post_stop hook receiver with replay guard` *(5937222)*
 - [x] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity` *(0ba34bb)*
 - [x] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)` *(e85b523)*
-- [x] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` *(this commit)*
-- [ ] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs`
+- [x] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` *(aaecfb7)*
+- [x] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs` *(this commit)*
 - [ ] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata`
 - [ ] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement`
 - [ ] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3`

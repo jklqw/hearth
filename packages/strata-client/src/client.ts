@@ -304,6 +304,59 @@ export class StrataClient {
     );
   }
 
+  restoreCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<JobResponse> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/checkpoints/${encodeURIComponent(checkpointId)}:restore`,
+      undefined,
+      opts,
+    );
+  }
+
+  deleteCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<void> {
+    return this.requestJSON(
+      "DELETE",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/checkpoints/${encodeURIComponent(checkpointId)}`,
+      undefined,
+      opts,
+    );
+  }
+
+  cloneSandbox(
+    sandboxId: string,
+    req: { owner_id: string; name: string; checkpoint_id?: string | undefined },
+    opts?: RequestOptions,
+  ): Promise<Sandbox> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}:clone`,
+      req,
+      opts,
+    );
+  }
+
+  diffSandbox(
+    sandboxId: string,
+    against?: string,
+    opts?: RequestOptions,
+  ): Promise<unknown> {
+    const qs = against ? `?against=${encodeURIComponent(against)}` : "";
+    return this.requestJSON(
+      "GET",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/diff${qs}`,
+      undefined,
+      opts,
+    );
+  }
+
   getJob(jobId: string, opts?: RequestOptions): Promise<Job> {
     return this.requestJSON("GET", `/v1/jobs/${encodeURIComponent(jobId)}`, undefined, opts);
   }
