@@ -25,9 +25,15 @@ model User {
   sessions      Session[]
   workspaces    Workspace[]      @relation("WorkspaceOwner")
   workspaceMembers WorkspaceMember[]
-  executionJobs ExecutionJob[]
+  executionJobs    ExecutionJob[]
   terminalSessions TerminalSession[]
-  auditEvents   AuditEvent[]
+  auditEvents      AuditEvent[]
+
+  entitlement    UserEntitlement?
+  sandboxes      SandboxRecord[]
+  sshPublicKeys  SshPublicKey[]
+  quotaAlerts    QuotaAlert[]
+  abuseIncidents AbuseIncident[]
 
   @@map("users")
 }
@@ -156,4 +162,165 @@ model AuditEvent {
   @@index([userId, createdAt])
   @@index([workspaceId, createdAt])
   @@map("audit_events")
+}
+
+// ---- Hearth Platform Models (H003) ----
+
+enum QuotaState {
+  ok
+  warn_80
+  warn_95
+  blocked_100
+}
+
+enum AbuseIncidentStatus {
+  open
+  warned
+  suspended
+  resolved
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  maxRunning      Int      @map("max_running")
+  maxStored       Int      @map("max_stored")
+  driveQuotaBytes BigInt   @map("drive_quota_bytes")
+  ramMb           Int      @map("ram_mb")
+  cpuMillis       Int      @map("cpu_millis")
+  cpuBurstMillis  Int      @map("cpu_burst_millis")
+  idleStopSeconds Int      @map("idle_stop_seconds")
+  allowAlwaysOn   Boolean  @default(false) @map("allow_always_on")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  entitlements UserEntitlement[]
+
+  @@map("plans")
+}
+
+model UserEntitlement {
+  id           String     @id @default(cuid())
+  userId       String     @unique @map("user_id")
+  planId       String     @map("plan_id")
+  overrideJson Json?      @map("override_json")
+  quotaState   QuotaState @default(ok) @map("quota_state")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([planId])
+  @@map("user_entitlements")
+}
+
+model SandboxRecord {
+  id              String    @id @default(cuid())
+  ownerId         String    @map("owner_id")
+  strataSandboxId String    @unique @map("strata_sandbox_id")
+  name            String
+  username        String
+  image           String
+  toolchainsJson  Json      @default("[]") @map("toolchains_json")
+  state           String    @default("creating")
+  lastActivityAt  DateTime  @default(now()) @map("last_activity_at")
+  driveFolderId   String?   @map("drive_folder_id")
+  keepAlive       Boolean   @default(false) @map("keep_alive")
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Note: active-only unique (owner_id, name) WHERE deleted_at IS NULL is
+  // enforced by a partial unique index in the SQL migration.
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  portRoutes     PortRoute[]
+  homeSyncState  HomeSyncState?
+  abuseIncidents AbuseIncident[]
+
+  @@index([ownerId, name])
+  @@index([ownerId, state])
+  @@index([deletedAt])
+  @@map("sandbox_records")
+}
+
+model SshPublicKey {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  name        String
+  algorithm   String
+  publicKey   String    @map("public_key")
+  fingerprint String    @unique
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ssh_public_keys")
+}
+
+model PortRoute {
+  id        String   @id @default(cuid())
+  sandboxId String   @map("sandbox_id")
+  port      Int
+  subdomain String   @unique
+  isPublic  Boolean  @default(false) @map("is_public")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sandbox SandboxRecord @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+
+  @@unique([sandboxId, port])
+  @@index([sandboxId, createdAt])
+  @@map("port_routes")
+}
+
+model HomeSyncState {
+  id               String    @id @default(cuid())
+  sandboxId        String    @unique @map("sandbox_id")
+  driveBaseVersion String    @default("0") @map("drive_base_version")
+  lastHydratedAt   DateTime? @map("last_hydrated_at")
+  lastFlushedAt    DateTime? @map("last_flushed_at")
+  status           String    @default("idle")
+  lastError        String?   @map("last_error")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  sandbox SandboxRecord @relation(fields: [sandboxId], references: [id], onDelete: Cascade)
+
+  @@map("home_sync_states")
+}
+
+model QuotaAlert {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  thresholdPct   Int       @map("threshold_pct")
+  usedBytes      BigInt    @map("used_bytes")
+  quotaBytes     BigInt    @map("quota_bytes")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("quota_alerts")
+}
+
+model AbuseIncident {
+  id           String              @id @default(cuid())
+  userId       String              @map("user_id")
+  sandboxId    String?             @map("sandbox_id")
+  signal       String
+  evidenceJson Json                @map("evidence_json")
+  throttled    Boolean             @default(false)
+  status       AbuseIncidentStatus @default(open)
+  createdAt    DateTime            @default(now()) @map("created_at")
+  resolvedAt   DateTime?           @map("resolved_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sandbox SandboxRecord? @relation(fields: [sandboxId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([sandboxId, createdAt])
+  @@map("abuse_incidents")
 }
