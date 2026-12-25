@@ -139,6 +139,21 @@ export interface TerminalTicketResponse {
   sandboxState: string;
 }
 
+export interface HomeTreeEntry {
+  path: string;
+  type: "file" | "dir" | "symlink" | string;
+  size?: number;
+  etag?: string;
+  mtime?: string;
+}
+
+export interface HomeFileResponse {
+  path: string;
+  content: string;
+  etag: string | null;
+  size: number;
+}
+
 export const hearthApi = {
   listSandboxes: () => api<{ sandboxes: SandboxSummary[] }>("/api/v1/sandboxes"),
 
@@ -185,6 +200,35 @@ export const hearthApi = {
       method: "POST",
       body: { cols, rows },
     }),
+
+  listHomeTree: (id: string, prefix?: string) =>
+    api<{ sandboxId: string; username: string; entries: HomeTreeEntry[] }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/home/tree${prefix ? `?prefix=${encodeURIComponent(prefix)}` : ""}`,
+    ),
+
+  readHomeFile: (id: string, path: string) =>
+    api<HomeFileResponse>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/home/files?path=${encodeURIComponent(path)}`,
+    ),
+
+  writeHomeFile: (id: string, path: string, content: string, expectedEtag?: string) =>
+    api<{ path: string; etag: string | null; size: number }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/home/files`,
+      {
+        method: "PUT",
+        body: {
+          path,
+          content,
+          ...(expectedEtag ? { expectedEtag } : {}),
+        },
+      },
+    ),
+
+  deleteHomeFile: (id: string, path: string) =>
+    api<void>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/home/files?path=${encodeURIComponent(path)}`,
+      { method: "DELETE" },
+    ),
 };
 
 export function formatBytes(bytes: number): string {

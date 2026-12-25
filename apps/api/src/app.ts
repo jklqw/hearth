@@ -25,6 +25,7 @@ import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
+import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
 import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
@@ -200,6 +201,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(quotaRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
+  await app.register(sandboxHomeFileRoutes);
 
   return app;
 }

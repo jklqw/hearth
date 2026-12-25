@@ -54,8 +54,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 
 ## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
 - [x] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)` *(db6cfa8)*
-- [x] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)` *(in-commit)*
-- [ ] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)`
+- [x] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)` *(c43e846)*
+- [x] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)` *(in-commit)*
 - [ ] **H044** — `feat(web): wire xterm.js terminal and Exec/Output panel to Strata sandbox (keeping WIDE runner for ephemeral Run)`
 - [ ] **H045** — `feat(web): add Checkpoints, Clone, Diff and Restore UI with typed destructive confirmations`
 - [ ] **H046** — `feat(web): add Ports panel (live discovered ports, private/public toggle, copy URL) and SSH Keys settings`
