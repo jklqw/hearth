@@ -39,8 +39,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H028** — `feat(sync): implement post_stop flush (Strata Home API -> Drive sandbox_home)` *(013c241)*
 - [x] **H029** — `feat(sync): add live incremental sync watching Strata /home/events SSE + Drive change feed` *(67ae054)*
 - [x] **H030** — `feat(sync): add conflict resolution policy (conflict copy, never silent overwrite)` *(1e3a939)*
-- [x] **H031** — `security(sync): enforce symlink non-following, path validation and size/quota caps in sync` *(in-commit)*
-- [ ] **H032** — `test(sync): add two-way sync, conflict, overflow-resync and post_stop durability tests`
+- [x] **H031** — `security(sync): enforce symlink non-following, path validation and size/quota caps in sync` *(ba617f2)*
+- [x] **H032** — `test(sync): add two-way sync, conflict, overflow-resync and post_stop durability tests` *(in-commit)*
 
 ## Phase H4 — Access Channels: Terminal, SSH Gateway & Port Proxy (`phase/h4-access`)
 - [ ] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY`
