@@ -30,8 +30,8 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`).
-- **Session H7 complete** (`H026`–`H029` on `phase/h3-sync`):
-  - `H026` `d22a2b9`, `H027` `e626147`, `H028` `013c241`, `H029` `67ae054`.
-- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **178/178 passed** (`sync-worker` 15/15, `api` 90/90, `runner` 15/15).
+- **Session H7 & H8 complete — Phase H3 (`H026`–`H032`) complete on `phase/h3-sync`:**
+  - `H026` `d22a2b9`, `H027` `e626147`, `H028` `013c241`, `H029` `67ae054`, `H030` `1e3a939`, `H031` `ba617f2`, `H032` `fa6d8dc` (`docs/phase-reports/phase-h3.md`).
+- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **221/221 passed** (`sync-worker` 58/58, `api` 90/90, `runner` 15/15, `contracts` 29/29, `sandbox` 16/16, `database` 3/3, `strata-client` 3/3, `editor` 1/1, `ssh-gateway` 3/3, `port-proxy` 3/3).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: `H030` — `feat(sync): add conflict resolution policy (conflict copy, never silent overwrite)` (Session H8: `H030`–`H032`).
+- Next exact step: `Phase H3 merge approval → Phase H4 H033` (`feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY`).
