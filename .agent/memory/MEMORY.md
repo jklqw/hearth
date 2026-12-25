@@ -30,8 +30,8 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phase H0 merged** (`phase-h0-done` on `main`, `8931ff0`).
-- **Session H5 complete** (`H016`–`H020` on `phase/h2-lifecycle`):
-  - `H016` `ae1b232`, `H017` `9cf3337`, `H018` `5937222`, `H019` `0ba34bb`, `H020` `e85b523`.
-- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **155/155 passed** (with live Postgres/Redis).
+- **Phase H2 complete** (`H016`–`H025` on `phase/h2-lifecycle`):
+  - `H016` `ae1b232`, `H017` `9cf3337`, `H018` `5937222`, `H019` `0ba34bb`, `H020` `e85b523`, H5 closeout `7d50986`, `H021` `aaecfb7`, `H022` `c84be47`, `H023` `a816434`, `H024` `a6565a8`, `H025` `773f25c`.
+- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **165/165 passed** (live Postgres 16 + Redis 7).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: `H021` — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` (Session H6: `H021`–`H025`).
+- Next exact step: Phase H2 merge approval -> **Phase H3 `H026`** (`apps/sync-worker` on `phase/h3-sync`).
