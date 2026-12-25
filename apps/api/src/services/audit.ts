@@ -7,7 +7,10 @@ export type AuditAction =
   | "auth.logout"
   | "workspace.create"
   | "workspace.delete"
-  | "workspace.rename";
+  | "workspace.rename"
+  | "abuse.suspect.detected"
+  | "abuse.sandbox.suspended"
+  | "abuse.incident.resolved";
 
 export async function audit(
   prisma: PrismaClient,

@@ -52,6 +52,12 @@ const EnvSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.string().min(1).optional(),
   ),
+
+  // Optional comma-separated user IDs permitted to resolve suspended abuse incidents (H050).
+  ADMIN_USER_IDS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

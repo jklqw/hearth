@@ -23,11 +23,13 @@ import { sandboxTerminalRoutes } from "./routes/sandbox-terminals.js";
 import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
+import { abuseRoutes } from "./routes/abuse.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
 import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
 import { sandboxExecRoutes } from "./routes/sandbox-exec.js";
 import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
+import type { AbusePolicyHandler } from "./services/abuse-policy.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
@@ -45,6 +47,8 @@ export interface AppDeps {
   strataHookHandler?: StrataHookHandler;
   driveUsageFetcher?: DriveUsageFetcher;
   strataEventConsumer?: StrataEventConsumer;
+  abusePolicy?: AbusePolicyHandler;
+  isAbuseAdmin?: (userId: string) => boolean;
 }
 
 declare module "fastify" {
@@ -57,6 +61,8 @@ declare module "fastify" {
     strataHookHandler?: StrataHookHandler;
     driveUsageFetcher?: DriveUsageFetcher;
     strataEventConsumer?: StrataEventConsumer;
+    abusePolicy?: AbusePolicyHandler;
+    isAbuseAdmin?: (userId: string) => boolean;
   }
 }
 
@@ -93,6 +99,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
   if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
   if (deps.driveUsageFetcher) app.decorate("driveUsageFetcher", deps.driveUsageFetcher);
+  if (deps.abusePolicy) app.decorate("abusePolicy", deps.abusePolicy);
+  if (deps.isAbuseAdmin) app.decorate("isAbuseAdmin", deps.isAbuseAdmin);
   if (deps.strataEventConsumer) {
     app.decorate("strataEventConsumer", deps.strataEventConsumer);
     app.addHook("onClose", async () => {
@@ -200,6 +208,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(checkpointRoutes);
   await app.register(usageRoutes);
   await app.register(quotaRoutes);
+  await app.register(abuseRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
   await app.register(sandboxHomeFileRoutes);
