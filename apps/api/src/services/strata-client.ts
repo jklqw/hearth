@@ -324,6 +324,10 @@ export class HearthStrataClient {
     return this.run("stopSandbox", () => this.raw.stopSandbox(id, this.withTimeout(opts)));
   }
 
+  restartSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
+    return this.run("restartSandbox", () => this.raw.restartSandbox(id, this.withTimeout(opts)));
+  }
+
   pauseSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
     return this.run("pauseSandbox", () => this.raw.pauseSandbox(id, this.withTimeout(opts)));
   }

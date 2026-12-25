@@ -5,6 +5,7 @@ import {
   PLAN_BY_SLUG,
   UpdateSandboxSchema,
   canCreateSandbox,
+  canStartSandbox,
   deriveSandboxUsername,
   planToStrataLimits,
   resolveEffectivePlan,
@@ -300,4 +301,113 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
 
     return reply.status(204).send();
   });
+
+  // ---- Lifecycle Actions (H020) ----
+
+  type LifecycleAction =
+    | "start"
+    | "stop"
+    | "restart"
+    | "pause"
+    | "resume"
+    | "evict"
+    | "hydrate";
+
+  const ACTIVE_RUNNING_STATES = ["running", "starting"];
+
+  async function runLifecycleAction(
+    request: { user?: { id: string }; id: string; params: unknown },
+    action: LifecycleAction,
+    enforceRunningCap: boolean,
+  ): Promise<SandboxSummary> {
+    const user = request.user!;
+    const strata = requireStrata(app);
+    const { id } = request.params as { id: string };
+    const record = await getOwnedSandbox(app, id, user.id);
+
+    if (enforceRunningCap) {
+      const entitlement = await loadUserEntitlement(app, user.id);
+      const runningRows = await app.prisma.sandboxRecord.findMany({
+        where: {
+          ownerId: user.id,
+          deletedAt: null,
+          id: { not: record.id },
+          state: { in: ACTIVE_RUNNING_STATES },
+        },
+        orderBy: { lastActivityAt: "asc" },
+      });
+      const decision = canStartSandbox(entitlement, runningRows.length);
+      if (!decision.allowed) {
+        throw new AppError(403, "plan_limit_exceeded", decision.message, {
+          planSlug: decision.planSlug,
+          current: decision.current,
+          limit: decision.limit,
+          runningSandboxes: runningRows.map((r) => ({
+            id: r.id,
+            name: r.name,
+            state: r.state,
+            lastActivityAt: r.lastActivityAt.toISOString(),
+          })),
+        });
+      }
+    }
+
+    const remote = await (() => {
+      switch (action) {
+        case "start":
+          return strata.startSandbox(record.strataSandboxId);
+        case "stop":
+          return strata.stopSandbox(record.strataSandboxId);
+        case "restart":
+          return strata.restartSandbox(record.strataSandboxId);
+        case "pause":
+          return strata.pauseSandbox(record.strataSandboxId);
+        case "resume":
+          return strata.resumeSandbox(record.strataSandboxId);
+        case "evict":
+          return strata.evictSandbox(record.strataSandboxId);
+        case "hydrate":
+          return strata.hydrateSandbox(record.strataSandboxId);
+      }
+    })();
+
+    const updated = await app.prisma.sandboxRecord.update({
+      where: { id: record.id },
+      data: {
+        state: remote.state,
+        lastActivityAt: new Date(),
+      },
+    });
+
+    await audit(app.prisma, {
+      action: `sandbox.${action}`,
+      outcome: "success",
+      userId: user.id,
+      requestId: request.id,
+      metadata: {
+        sandboxId: updated.id,
+        strataSandboxId: updated.strataSandboxId,
+        previousState: record.state,
+        state: updated.state,
+      },
+    });
+
+    return toSandboxSummary(updated);
+  }
+
+  for (const action of [
+    "start",
+    "stop",
+    "restart",
+    "pause",
+    "resume",
+    "evict",
+    "hydrate",
+  ] as const) {
+    app.post(
+      `/api/v1/sandboxes/:id/${action}`,
+      { preHandler: [app.requireAuth] },
+      async (request) => runLifecycleAction(request, action, action === "start" || action === "resume"),
+    );
+  }
 }

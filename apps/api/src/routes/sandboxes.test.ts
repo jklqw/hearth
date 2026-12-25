@@ -39,8 +39,23 @@ function makeSandboxApp(opts: {
       })),
     },
     sandboxRecord: {
-      findMany: vi.fn(async ({ where }: { where: { ownerId: string } }) =>
-        [...records.values()].filter((r) => r.ownerId === where.ownerId && r.deletedAt === null),
+      findMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            ownerId: string;
+            id?: { not?: string };
+            state?: { in?: string[] };
+          };
+        }) =>
+          [...records.values()].filter(
+            (r) =>
+              r.ownerId === where.ownerId &&
+              r.deletedAt === null &&
+              (where.id?.not === undefined || r.id !== where.id.not) &&
+              (where.state?.in === undefined || where.state.in.includes(r.state)),
+          ),
       ),
       findFirst: vi.fn(
         async ({
@@ -108,6 +123,13 @@ function makeSandboxApp(opts: {
   const strata = {
     createSandbox: vi.fn(async () => ({ id: `sbx_${seq + 1}`, state: "stopped" })),
     updateSandbox: vi.fn(async () => ({ state: "stopped" })),
+    startSandbox: vi.fn(async () => ({ state: "running" })),
+    stopSandbox: vi.fn(async () => ({ state: "stopped" })),
+    restartSandbox: vi.fn(async () => ({ state: "running" })),
+    pauseSandbox: vi.fn(async () => ({ state: "paused" })),
+    resumeSandbox: vi.fn(async () => ({ state: "running" })),
+    evictSandbox: vi.fn(async () => ({ state: "cold" })),
+    hydrateSandbox: vi.fn(async () => ({ state: "stopped" })),
     deleteSandbox: vi.fn(async () => ({ state: "deleted" })),
     ...opts.strataOverrides,
   } as unknown as HearthStrataClient;
@@ -246,5 +268,110 @@ describe("sandboxRoutes CRUD (H019)", () => {
     expect(blocked.statusCode).toBe(507);
     expect(blocked.json().error.code).toBe("quota_exceeded");
     await ctxBlocked.app.close();
+  });
+});
+
+describe("sandboxRoutes lifecycle actions (H020)", () => {
+  it("executes all 7 lifecycle actions and denies cross-tenant callers with 404", async () => {
+    const alice = makeFakeUser("u_alice", "Alice", "alice@example.com");
+    const bob = makeFakeUser("u_bob", "Bob", "bob@example.com");
+    const ctx = await makeSandboxApp({ user: alice, plan: PLAN_BY_SLUG.start });
+
+    const created = (
+      await ctx.app.inject({ method: "POST", url: "/api/v1/sandboxes", payload: { name: "life-1" } })
+    ).json();
+
+    const expected: Array<[string, string]> = [
+      ["start", "running"],
+      ["pause", "paused"],
+      ["resume", "running"],
+      ["restart", "running"],
+      ["stop", "stopped"],
+      ["evict", "cold"],
+      ["hydrate", "stopped"],
+    ];
+
+    for (const [action, state] of expected) {
+      const res = await ctx.app.inject({
+        method: "POST",
+        url: `/api/v1/sandboxes/${created.id}/${action}`,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().state).toBe(state);
+    }
+
+    ctx.switchUser(bob);
+    expect(
+      (await ctx.app.inject({ method: "POST", url: `/api/v1/sandboxes/${created.id}/start` }))
+        .statusCode,
+    ).toBe(404);
+
+    await ctx.app.close();
+  });
+
+  it("enforces maxRunning cap (403) and surfaces running stop candidates", async () => {
+    const alice = makeFakeUser("u_alice", "Alice", "alice@example.com");
+    const ctx = await makeSandboxApp({ user: alice, plan: PLAN_BY_SLUG.start });
+
+    const b1 = (
+      await ctx.app.inject({ method: "POST", url: "/api/v1/sandboxes", payload: { name: "run-1" } })
+    ).json();
+    const b2 = (
+      await ctx.app.inject({ method: "POST", url: "/api/v1/sandboxes", payload: { name: "run-2" } })
+    ).json();
+
+    expect(
+      (await ctx.app.inject({ method: "POST", url: `/api/v1/sandboxes/${b1.id}/start` })).statusCode,
+    ).toBe(200);
+
+    const over = await ctx.app.inject({
+      method: "POST",
+      url: `/api/v1/sandboxes/${b2.id}/start`,
+    });
+    expect(over.statusCode).toBe(403);
+    expect(over.json().error.code).toBe("plan_limit_exceeded");
+    expect(over.json().error.details.runningSandboxes).toHaveLength(1);
+    expect(over.json().error.details.runningSandboxes[0].id).toBe(b1.id);
+
+    await ctx.app.close();
+  });
+
+  it("passes through Strata 409 capacity_exceeded candidates and 409 hydrate_required", async () => {
+    const alice = makeFakeUser("u_alice", "Alice", "alice@example.com");
+    const startSandbox = vi
+      .fn()
+      .mockRejectedValueOnce(
+        AppError.conflict("capacity_exceeded", "insufficient memory", {
+          candidates: ["sbx_idle_1"],
+          retryAfter: 30,
+        }),
+      )
+      .mockRejectedValueOnce(AppError.conflict("hydrate_required", "sandbox is cold"));
+
+    const ctx = await makeSandboxApp({
+      user: alice,
+      strataOverrides: { startSandbox },
+    });
+
+    const b1 = (
+      await ctx.app.inject({ method: "POST", url: "/api/v1/sandboxes", payload: { name: "cap-1" } })
+    ).json();
+
+    const rCap = await ctx.app.inject({
+      method: "POST",
+      url: `/api/v1/sandboxes/${b1.id}/start`,
+    });
+    expect(rCap.statusCode).toBe(409);
+    expect(rCap.json().error.code).toBe("capacity_exceeded");
+    expect(rCap.json().error.details).toEqual({ candidates: ["sbx_idle_1"], retryAfter: 30 });
+
+    const rHyd = await ctx.app.inject({
+      method: "POST",
+      url: `/api/v1/sandboxes/${b1.id}/start`,
+    });
+    expect(rHyd.statusCode).toBe(409);
+    expect(rHyd.json().error.code).toBe("hydrate_required");
+
+    await ctx.app.close();
   });
 });

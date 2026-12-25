@@ -196,6 +196,15 @@ export class StrataClient {
     );
   }
 
+  restartSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(id)}:restart`,
+      undefined,
+      opts,
+    );
+  }
+
   pauseSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
     return this.requestJSON(
       "POST",
