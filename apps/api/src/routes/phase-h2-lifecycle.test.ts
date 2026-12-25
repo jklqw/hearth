@@ -459,6 +459,7 @@ describe("Phase H2 end-to-end lifecycle integration (H025)", () => {
 
     const nowTs = Math.floor(Date.now() / 1000);
     for (const event of ["pre_start", "post_stop"] as const) {
+      const deliveryId = `dlv_${event}_${randomUUID()}`;
       const raw = JSON.stringify({
         event,
         sandbox_id: "sbx_hook_h2",
@@ -466,7 +467,7 @@ describe("Phase H2 end-to-end lifecycle integration (H025)", () => {
         name: "h2-a",
         username: "h2-tester",
         attempt: 1,
-        delivery_id: `dlv_${event}_h2`,
+        delivery_id: deliveryId,
         ts: nowTs,
       });
       const sig = computeHookSignature(HOOK_SECRET, String(nowTs), Buffer.from(raw, "utf8"));
@@ -478,7 +479,7 @@ describe("Phase H2 end-to-end lifecycle integration (H025)", () => {
           "X-Strata-Timestamp": String(nowTs),
           "X-Strata-Signature": sig,
           "X-Strata-Event": event,
-          "X-Strata-Delivery-ID": `dlv_${event}_h2`,
+          "X-Strata-Delivery-ID": deliveryId,
         },
         payload: raw,
       });
