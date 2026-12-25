@@ -25,6 +25,24 @@ export interface StrataHookHandler {
   onPostStop(payload: StrataHookPayload): Promise<void>;
 }
 
+/**
+ * Convenience adapter connecting A.3 `pre_start` / `post_stop` hooks to
+ * `sync-worker`'s `hydrateSandboxHome` and `flushSandboxHome` (H028).
+ */
+export function createHomeSyncHookHandler(callbacks: {
+  hydrate: (params: { sandboxId: string; ownerId: string }) => Promise<unknown>;
+  flush: (params: { sandboxId: string; ownerId: string }) => Promise<unknown>;
+}): StrataHookHandler {
+  return {
+    async onPreStart(payload) {
+      await callbacks.hydrate({ sandboxId: payload.sandbox_id, ownerId: payload.owner_id });
+    },
+    async onPostStop(payload) {
+      await callbacks.flush({ sandboxId: payload.sandbox_id, ownerId: payload.owner_id });
+    },
+  };
+}
+
 export interface DeliveryReplayGuard {
   has(deliveryId: string): boolean;
   record(deliveryId: string): void;

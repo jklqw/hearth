@@ -5,7 +5,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 ## Project Identity
 - **Repo:** `hearth` — fork of `jklqw/WIDE` (pnpm monorepo: Next.js 15, Fastify, Prisma/PostgreSQL 16, Redis 7, BullMQ).
 - **Source of truth:** `AGENTS.hearth.md` (referenced from root `AGENTS.md`).
-- **Active branch:** `phase/h2-lifecycle` (branched from `main` at `8931ff0`, tag `phase-h0-done`).
+- **Active branch:** `phase/h3-sync` (branched from `main` at `13c487c`, tag `phase-h2-done`).
 - **External engine:** `strata` v0.1.0 consumed strictly via OpenAPI v1.0.0 (`@strata/client` mirrored in `packages/strata-client`) and Contract 1.0 (A.1 Blobs, A.2 Keys, A.3 Hooks). Do not modify Strata internals here.
 - **Sibling repo:** `jklqw/Drive` (branch `feat/sandbox-namespaces`, Phase H1).
 - **Preserved WIDE runner:** `apps/runner` stays **untouched** for ephemeral single-file "Run" jobs. `apps/api` must never depend on `dockerode` or the Docker socket.
@@ -29,9 +29,9 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - Never weaken tests or claim a command passed unless executed in the current session.
 
 ## Current Status
-- **Phase H0 merged** (`phase-h0-done` on `main`, `8931ff0`).
-- **Phase H2 complete** (`H016`–`H025` on `phase/h2-lifecycle`):
-  - `H016` `ae1b232`, `H017` `9cf3337`, `H018` `5937222`, `H019` `0ba34bb`, `H020` `e85b523`, H5 closeout `7d50986`, `H021` `aaecfb7`, `H022` `c84be47`, `H023` `a816434`, `H024` `a6565a8`, `H025` `773f25c`.
-- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **165/165 passed** (live Postgres 16 + Redis 7).
+- **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`).
+- **Session H7 & H8 complete — Phase H3 (`H026`–`H032`) complete on `phase/h3-sync`:**
+  - `H026` `d22a2b9`, `H027` `e626147`, `H028` `013c241`, `H029` `67ae054`, `H030` `1e3a939`, `H031` `ba617f2`, `H032` `fa6d8dc` (`docs/phase-reports/phase-h3.md`).
+- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **221/221 passed** (`sync-worker` 58/58, `api` 90/90, `runner` 15/15, `contracts` 29/29, `sandbox` 16/16, `database` 3/3, `strata-client` 3/3, `editor` 1/1, `ssh-gateway` 3/3, `port-proxy` 3/3).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: Phase H2 merge approval -> **Phase H3 `H026`** (`apps/sync-worker` on `phase/h3-sync`).
+- Next exact step: `Phase H3 merge approval → Phase H4 H033` (`feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY`).
