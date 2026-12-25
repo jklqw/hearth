@@ -1,6 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import ssh2, { type ParsedKey, type Server } from "ssh2";
 import WebSocket from "ws";
+import {
+  InMemorySshAuthRateLimiter,
+  type SshAuthRateLimiter,
+  type SshSecurityAuditEvent,
+} from "./security.js";
 
 const { Server: SshServer, utils: sshUtils } = ssh2;
 
@@ -81,6 +86,8 @@ export interface SshGatewayDeps {
     opts: { cols: number; rows: number; user: string; term: string },
   ): StrataTerminalEndpoint;
   banner?: string | undefined;
+  rateLimiter?: SshAuthRateLimiter | undefined;
+  onSecurityEvent?: ((ev: SshSecurityAuditEvent) => void) | undefined;
   onAuthEvent?: ((ev: { outcome: "accepted" | "rejected"; method: string; reason?: string | undefined; ip: string; fingerprint?: string | undefined }) => void) | undefined;
 }
 
@@ -117,6 +124,21 @@ function parseSingleKey(openSsh: string): ParsedKey | null {
  * after invoking wake-on-use.
  */
 export function createSshGatewayServer(deps: SshGatewayDeps): Server {
+  const rateLimiter = deps.rateLimiter ?? new InMemorySshAuthRateLimiter();
+  const emitSecurity = (
+    event: SshSecurityAuditEvent["event"],
+    ip: string,
+    extra?: { fingerprint?: string | undefined; detail?: string | undefined },
+  ) => {
+    deps.onSecurityEvent?.({
+      event,
+      ip,
+      ...(extra?.fingerprint ? { fingerprint: extra.fingerprint } : {}),
+      ...(extra?.detail ? { detail: extra.detail } : {}),
+      ts: new Date().toISOString(),
+    });
+  };
+
   return new SshServer(
     {
       hostKeys: deps.hostKeys,
@@ -139,87 +161,97 @@ export function createSshGatewayServer(deps: SshGatewayDeps): Server {
         activeUpstream = undefined;
       };
 
+      const failAuth = async (
+        ctx: { reject: (methods?: Array<"publickey">) => void },
+        method: string,
+        reason: string,
+        fingerprint?: string,
+      ) => {
+        deps.onAuthEvent?.({
+          outcome: "rejected",
+          method,
+          reason,
+          ip: clientIp,
+          ...(fingerprint ? { fingerprint } : {}),
+        });
+        emitSecurity("auth_rejected", clientIp, {
+          fingerprint,
+          detail: `${method}:${reason}`,
+        });
+        const rl = await rateLimiter.recordFailure(clientIp, fingerprint);
+        if (rl.blocked) {
+          emitSecurity("auth_rate_limited", clientIp, {
+            fingerprint,
+            detail: `failures=${rl.count}`,
+          });
+          ctx.reject(["publickey"]);
+          client.end();
+          return;
+        }
+        ctx.reject(["publickey"]);
+      };
+
       client.on("authentication", (ctx) => {
-        if (ctx.method !== "publickey") {
-          deps.onAuthEvent?.({
-            outcome: "rejected",
-            method: ctx.method,
-            reason: "method_not_allowed",
-            ip: clientIp,
-          });
-          ctx.reject(["publickey"]);
-          return;
-        }
-
-        const parsedTarget = parseSshUsername(ctx.username);
-        if (!parsedTarget) {
-          deps.onAuthEvent?.({
-            outcome: "rejected",
-            method: "publickey",
-            reason: "invalid_username",
-            ip: clientIp,
-          });
-          ctx.reject(["publickey"]);
-          return;
-        }
-
-        if (!ALLOWED_KEY_ALGOS.has(ctx.key.algo)) {
-          deps.onAuthEvent?.({
-            outcome: "rejected",
-            method: "publickey",
-            reason: "algorithm_not_allowed",
-            ip: clientIp,
-          });
-          ctx.reject(["publickey"]);
-          return;
-        }
-
-        const fingerprint = computeOpenSshFingerprint(ctx.key.data);
-
         void (async () => {
+          const fingerprint =
+            ctx.method === "publickey" ? computeOpenSshFingerprint(ctx.key.data) : undefined;
+
+          if (await rateLimiter.isBlocked(clientIp, fingerprint)) {
+            emitSecurity("auth_rate_limited", clientIp, {
+              fingerprint,
+              detail: "blocked_before_auth",
+            });
+            deps.onAuthEvent?.({
+              outcome: "rejected",
+              method: ctx.method,
+              reason: "rate_limited",
+              ip: clientIp,
+              ...(fingerprint ? { fingerprint } : {}),
+            });
+            ctx.reject(["publickey"]);
+            client.end();
+            return;
+          }
+
+          // Hard-disable password, keyboard-interactive, none, hostbased, and any non-publickey method.
+          if (ctx.method !== "publickey") {
+            await failAuth(ctx, ctx.method, "method_not_allowed");
+            return;
+          }
+
+          const parsedTarget = parseSshUsername(ctx.username);
+          if (!parsedTarget) {
+            await failAuth(ctx, "publickey", "invalid_username", fingerprint);
+            return;
+          }
+
+          if (!ALLOWED_KEY_ALGOS.has(ctx.key.algo)) {
+            await failAuth(ctx, "publickey", "algorithm_not_allowed", fingerprint);
+            return;
+          }
+
           try {
-            const record = await deps.lookupPublicKey(fingerprint);
+            const record = await deps.lookupPublicKey(fingerprint!);
             if (!record) {
-              deps.onAuthEvent?.({
-                outcome: "rejected",
-                method: "publickey",
-                reason: "unknown_key",
-                ip: clientIp,
-                fingerprint,
-              });
-              ctx.reject(["publickey"]);
+              await failAuth(ctx, "publickey", "unknown_key", fingerprint);
               return;
             }
 
             const parsedKey = parseSingleKey(record.publicKeyOpenSsh);
             if (!parsedKey || !ALLOWED_KEY_ALGOS.has(parsedKey.type)) {
-              ctx.reject(["publickey"]);
+              await failAuth(ctx, "publickey", "invalid_stored_key", fingerprint);
               return;
             }
 
             const storedPub = parsedKey.getPublicSSH();
             if (!constantTimeBufferEqual(storedPub, ctx.key.data)) {
-              deps.onAuthEvent?.({
-                outcome: "rejected",
-                method: "publickey",
-                reason: "key_mismatch",
-                ip: clientIp,
-                fingerprint,
-              });
-              ctx.reject(["publickey"]);
+              await failAuth(ctx, "publickey", "key_mismatch", fingerprint);
               return;
             }
 
             const sandbox = await deps.resolveSandbox(record.userId, parsedTarget);
             if (!sandbox || sandbox.ownerId !== record.userId) {
-              deps.onAuthEvent?.({
-                outcome: "rejected",
-                method: "publickey",
-                reason: "sandbox_not_found",
-                ip: clientIp,
-                fingerprint,
-              });
-              ctx.reject(["publickey"]);
+              await failAuth(ctx, "publickey", "sandbox_not_found", fingerprint);
               return;
             }
 
@@ -231,21 +263,15 @@ export function createSshGatewayServer(deps: SshGatewayDeps): Server {
 
             const verified = parsedKey.verify(ctx.blob, ctx.signature, ctx.hashAlgo);
             if (verified !== true) {
-              deps.onAuthEvent?.({
-                outcome: "rejected",
-                method: "publickey",
-                reason: "invalid_signature",
-                ip: clientIp,
-                fingerprint,
-              });
-              ctx.reject(["publickey"]);
+              await failAuth(ctx, "publickey", "invalid_signature", fingerprint);
               return;
             }
 
+            await rateLimiter.recordSuccess(clientIp, fingerprint);
             authState = {
               userId: record.userId,
               keyId: record.keyId,
-              fingerprint,
+              fingerprint: fingerprint!,
               sandbox,
             };
             if (deps.touchKeyLastUsed) {
@@ -259,24 +285,76 @@ export function createSshGatewayServer(deps: SshGatewayDeps): Server {
             });
             ctx.accept();
           } catch {
-            deps.onAuthEvent?.({
-              outcome: "rejected",
-              method: "publickey",
-              reason: "auth_error",
-              ip: clientIp,
-              fingerprint,
-            });
-            ctx.reject(["publickey"]);
+            await failAuth(ctx, "publickey", "auth_error", fingerprint);
           }
         })();
       });
 
       client.on("ready", () => {
+        // Hard-disable local TCP forwarding (`direct-tcpip`).
+        client.on("tcpip", (_accept, reject) => {
+          emitSecurity("forwarding_blocked", clientIp, {
+            fingerprint: authState?.fingerprint,
+            detail: "direct-tcpip",
+          });
+          reject();
+        });
+
+        // Hard-disable remote TCP forwarding (`tcpip-forward`, `cancel-tcpip-forward`) and other global requests.
+        client.on("request", (_accept, reject, name) => {
+          emitSecurity("forwarding_blocked", clientIp, {
+            fingerprint: authState?.fingerprint,
+            detail: name,
+          });
+          reject?.();
+        });
+
         client.on("session", (accept) => {
           const session = accept();
           let ptySize = { cols: 80, rows: 24 };
           let term = "xterm-256color";
           let upstreamSocket: WebSocket | undefined;
+
+          // Hard-disable X11 forwarding, agent forwarding, subsystems (sftp), and exec bypass.
+          session.on("x11", (_accept, reject) => {
+            emitSecurity("x11_blocked", clientIp, {
+              fingerprint: authState?.fingerprint,
+              detail: "x11-req",
+            });
+            reject?.();
+          });
+
+          session.on("auth-agent", (_accept, reject) => {
+            emitSecurity("agent_blocked", clientIp, {
+              fingerprint: authState?.fingerprint,
+              detail: "auth-agent-req@openssh.com",
+            });
+            reject?.();
+          });
+
+          session.on("subsystem", (_accept, reject, info) => {
+            emitSecurity("subsystem_blocked", clientIp, {
+              fingerprint: authState?.fingerprint,
+              detail: info.name,
+            });
+            reject?.();
+          });
+
+          session.on("sftp", (_accept, reject) => {
+            emitSecurity("subsystem_blocked", clientIp, {
+              fingerprint: authState?.fingerprint,
+              detail: "sftp",
+            });
+            reject?.();
+          });
+
+          session.on("exec", (_accept, reject) => {
+            emitSecurity("exec_blocked", clientIp, {
+              fingerprint: authState?.fingerprint,
+              detail: "exec",
+            });
+            reject?.();
+          });
 
           session.on("pty", (acceptPty, _rejectPty, ptyInfo) => {
             ptySize = clampTerminalSize(ptyInfo.cols, ptyInfo.rows);
