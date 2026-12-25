@@ -19,6 +19,7 @@ import { strataBlobsRoutes } from "./routes/strata-blobs.js";
 import { strataKeysRoutes } from "./routes/strata-keys.js";
 import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks.js";
 import { sandboxRoutes } from "./routes/sandboxes.js";
+import { sandboxTerminalRoutes } from "./routes/sandbox-terminals.js";
 import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
@@ -191,6 +192,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(strataKeysRoutes);
   await app.register(strataHooksRoutes);
   await app.register(sandboxRoutes);
+  await app.register(sandboxTerminalRoutes);
   await app.register(checkpointRoutes);
   await app.register(usageRoutes);
   await app.register(quotaRoutes);

@@ -231,6 +231,7 @@ export class HearthStrataClient {
   private readonly raw: StrataClient;
   private readonly timeoutMs: number;
   private readonly token?: string | undefined;
+  private readonly socketPath?: string | undefined;
   private readonly logger?: Pick<FastifyBaseLogger, "debug" | "info" | "warn" | "error"> | undefined;
 
   constructor(config: StrataWrapperConfig) {
@@ -239,6 +240,7 @@ export class HearthStrataClient {
     }
 
     this.token = readBearerToken(config.token, config.tokenFile);
+    this.socketPath = config.socketPath;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.logger = config.logger;
 
@@ -432,6 +434,40 @@ export class HearthStrataClient {
 
   terminalURL(sandboxId: string): string {
     return this.raw.terminalURL(sandboxId);
+  }
+
+  /**
+   * Builds the upstream Strata OpenAPI v1.0.0 WebSocket terminal URL
+   * (`GET /v1/sandboxes/{id}/terminal`), supporting Unix sockets when configured.
+   */
+  terminalConnectURL(
+    sandboxId: string,
+    params?: {
+      cols?: number | undefined;
+      rows?: number | undefined;
+      user?: string | undefined;
+      cwd?: string | undefined;
+      term?: string | undefined;
+      sessionId?: string | undefined;
+    },
+  ): string {
+    const qs = new URLSearchParams();
+    if (params?.cols !== undefined) qs.set("cols", String(params.cols));
+    if (params?.rows !== undefined) qs.set("rows", String(params.rows));
+    if (params?.user) qs.set("user", params.user);
+    if (params?.cwd) qs.set("cwd", params.cwd);
+    if (params?.term) qs.set("term", params.term);
+    if (params?.sessionId) qs.set("session_id", params.sessionId);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    if (this.socketPath) {
+      return `ws+unix://${this.socketPath}:/v1/sandboxes/${encodeURIComponent(sandboxId)}/terminal${suffix}`;
+    }
+    return `${this.raw.terminalURL(sandboxId)}${suffix}`;
+  }
+
+  /** Returns upstream auth headers for WebSocket upgrades. Never log the returned value. */
+  getTerminalAuthHeaders(): Record<string, string> {
+    return this.token ? { Authorization: `Bearer ${this.token}` } : {};
   }
 
   portTunnelURL(sandboxId: string, port: number): string {
