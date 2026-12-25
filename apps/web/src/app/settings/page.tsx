@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, KeyRound } from "lucide-react";
 
 export default function Settings() {
   const router = useRouter();
@@ -60,6 +60,11 @@ export default function Settings() {
           <input type="checkbox" checked={minimap} onChange={(e) => { setMinimap(e.target.checked); save({ minimap: e.target.checked }); }} />
         ))}
         {row("Autosave interval (ms)", sel(String(autosave), (v) => { setAutosave(+v); save({ autosave: +v }); }, ["0","500","750","1500","3000"]))}
+        {row("SSH Public Keys", (
+          <button onClick={() => router.push("/settings/ssh-keys")} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--bg-surface)", color: "var(--text-primary)", cursor: "pointer", fontSize: 12 }}>
+            <KeyRound size={14} strokeWidth={1.6} /> Manage SSH keys
+          </button>
+        ))}
         <button onClick={() => router.push("/dashboard")} style={{ marginTop: 20, padding: "7px 14px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--bg-surface)", color: "var(--text-primary)", cursor: "pointer", fontSize: 13 }}>Back to dashboard</button>
       </div>
     </div>

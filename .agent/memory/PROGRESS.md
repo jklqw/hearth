@@ -53,15 +53,15 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy` *(7a1aafa)*
 
 ## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
-- [ ] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`
-- [ ] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)`
-- [ ] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)`
-- [ ] **H044** — `feat(web): wire xterm.js terminal and Exec/Output panel to Strata sandbox (keeping WIDE runner for ephemeral Run)`
-- [ ] **H045** — `feat(web): add Checkpoints, Clone, Diff and Restore UI with typed destructive confirmations`
-- [ ] **H046** — `feat(web): add Ports panel (live discovered ports, private/public toggle, copy URL) and SSH Keys settings`
-- [ ] **H047** — `feat(web): add Quota 80/95/100% banners and Capacity Exceeded stop-candidate modal`
-- [ ] **H048** — `feat(drive-ui): add live Sandboxes panel inside Drive UI (RAM/CPU + Home/System/Checkpoints breakdown)`
-- [ ] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)`
+- [x] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)` *(db6cfa8)*
+- [x] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)` *(c43e846)*
+- [x] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)` *(c0252fc)*
+- [x] **H044** — `feat(web): wire xterm.js terminal and Exec/Output panel to Strata sandbox (keeping WIDE runner for ephemeral Run)` *(bfea607)*
+- [x] **H045** — `feat(web): add Checkpoints, Clone, Diff and Restore UI with typed destructive confirmations` *(df6140a)*
+- [x] **H046** — `feat(web): add Ports panel (live discovered ports, private/public toggle, copy URL) and SSH Keys settings` *(6f0c5c3)*
+- [x] **H047** — `feat(web): add Quota 80/95/100% banners and Capacity Exceeded stop-candidate modal` *(c8f2e32)*
+- [x] **H048** — `feat(drive-ui): add live Sandboxes panel inside Drive UI (RAM/CPU + Home/System/Checkpoints breakdown)` *(Drive `feat/sandboxes-panel` `bf8fc22`)*
+- [x] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)` *(6ff114d)*
 
 ## Phase H6 — Abuse Policy, Hardening, Operations & Release (`phase/h6-release`)
 - [ ] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events`

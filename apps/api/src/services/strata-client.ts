@@ -231,6 +231,8 @@ function composeTimeoutSignal(timeoutMs: number, caller?: AbortSignal): AbortSig
 export class HearthStrataClient {
   private readonly raw: StrataClient;
   private readonly timeoutMs: number;
+  private readonly baseUrl: string;
+  private readonly fetchImpl: typeof globalThis.fetch;
   private readonly token?: string | undefined;
   private readonly socketPath?: string | undefined;
   private readonly logger?: Pick<FastifyBaseLogger, "debug" | "info" | "warn" | "error"> | undefined;
@@ -245,15 +247,15 @@ export class HearthStrataClient {
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.logger = config.logger;
 
-    const baseUrl = config.baseUrl ?? "http://localhost";
-    const fetchImpl =
+    this.baseUrl = (config.baseUrl ?? "http://localhost").replace(/\/+$/, "");
+    this.fetchImpl =
       config.fetch ??
-      (config.socketPath ? createUnixSocketFetch(config.socketPath) : undefined);
+      (config.socketPath ? createUnixSocketFetch(config.socketPath) : globalThis.fetch);
 
     this.raw = new StrataClient({
-      baseUrl,
+      baseUrl: this.baseUrl,
       ...(this.token ? { token: this.token } : {}),
-      ...(fetchImpl ? { fetch: fetchImpl } : {}),
+      fetch: this.fetchImpl,
     });
   }
 
@@ -469,6 +471,30 @@ export class HearthStrataClient {
   /** Returns upstream auth headers for WebSocket upgrades. Never log the returned value. */
   getTerminalAuthHeaders(): Record<string, string> {
     return this.token ? { Authorization: `Bearer ${this.token}` } : {};
+  }
+
+  async rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers: Record<string, string> = {
+      ...this.getTerminalAuthHeaders(),
+    };
+    if (init.headers) {
+      if (init.headers instanceof Headers) {
+        init.headers.forEach((v, k) => {
+          headers[k] = v;
+        });
+      } else if (Array.isArray(init.headers)) {
+        for (const [k, v] of init.headers) {
+          if (k !== undefined && v !== undefined) headers[k] = v;
+        }
+      } else {
+        Object.assign(headers, init.headers);
+      }
+    }
+    return this.fetchImpl(`${this.baseUrl}${path}`, {
+      ...init,
+      headers,
+      signal: init.signal ?? AbortSignal.timeout(this.timeoutMs),
+    });
   }
 
   portTunnelURL(sandboxId: string, port: number): string {
