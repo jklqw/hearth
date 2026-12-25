@@ -18,6 +18,7 @@ import {
 } from "@ide/contracts";
 import { AppError } from "../lib/errors.js";
 import { audit } from "../services/audit.js";
+import { RedisWakeLock, ensureSandboxRunning } from "../services/wake-orchestrator.js";
 
 function toSandboxSummary(record: SandboxRecord): SandboxSummary {
   return {
@@ -410,4 +411,22 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
       async (request) => runLifecycleAction(request, action, action === "start" || action === "resume"),
     );
   }
+
+  // Wake-on-use orchestrator endpoint (H021): cold -> hydrate -> start -> ready.
+  app.post("/api/v1/sandboxes/:id/wake", { preHandler: [app.requireAuth] }, async (request) => {
+    const user = request.user!;
+    const strata = requireStrata(app);
+    const { id } = request.params as { id: string };
+    const result = await ensureSandboxRunning(
+      {
+        prisma: app.prisma,
+        strata,
+        lock: new RedisWakeLock(app.redis),
+        loadEntitlement: (userId) => loadUserEntitlement(app, userId),
+        requestId: request.id,
+      },
+      { userId: user.id, sandboxId: id },
+    );
+    return { ...toSandboxSummary(result.record), wakeRole: result.role };
+  });
 }
