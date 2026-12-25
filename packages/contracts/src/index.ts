@@ -5,3 +5,4 @@ export * from "./filesystem.js";
 export * from "./executions.js";
 export * from "./terminal.js";
 export * from "./plans.js";
+export * from "./sandboxes.js";

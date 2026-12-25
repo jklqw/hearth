@@ -18,6 +18,7 @@ import { terminalApiRoutes } from "./routes/terminals.js";
 import { strataBlobsRoutes } from "./routes/strata-blobs.js";
 import { strataKeysRoutes } from "./routes/strata-keys.js";
 import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks.js";
+import { sandboxRoutes } from "./routes/sandboxes.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
@@ -173,6 +174,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(strataBlobsRoutes);
   await app.register(strataKeysRoutes);
   await app.register(strataHooksRoutes);
+  await app.register(sandboxRoutes);
 
   return app;
 }
