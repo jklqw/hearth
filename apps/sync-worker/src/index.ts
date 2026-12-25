@@ -1,3 +1,7 @@
+export * from "./lock.js";
+export * from "./state.js";
+export * from "./clients.js";
+
 export interface SyncWorkerConfig {
   strataBaseUrl: string;
   driveApiUrl: string;

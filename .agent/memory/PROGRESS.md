@@ -34,7 +34,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3` *(773f25c)*
 
 ## Phase H3 — Two-Way Home Sync (`phase/h3-sync`)
-- [ ] **H026** — `feat(sync): scaffold apps/sync-worker with per-sandbox lock and state tracking`
+- [x] **H026** — `feat(sync): scaffold apps/sync-worker with per-sandbox lock and state tracking` *(this commit)*
 - [ ] **H027** — `feat(sync): implement pre_start hydration (Drive sandbox_home -> Strata Home API)`
 - [ ] **H028** — `feat(sync): implement post_stop flush (Strata Home API -> Drive sandbox_home)`
 - [ ] **H029** — `feat(sync): add live incremental sync watching Strata /home/events SSE + Drive change feed`
