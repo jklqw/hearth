@@ -18,6 +18,21 @@ const EnvSchema = z.object({
     .min(32, "RUNNER_SHARED_SECRET must be at least 32 characters"),
 
   WORKSPACE_STORAGE_ROOT: z.string().min(1).default("./.local-data/workspaces"),
+
+  // Optional Strata control-plane engine configuration (H005).
+  STRATA_BASE_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
+  STRATA_SOCKET_PATH: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
+  STRATA_TOKEN_FILE: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
+  STRATA_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(10_000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

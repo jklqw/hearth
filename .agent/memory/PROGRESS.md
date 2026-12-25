@@ -1,0 +1,77 @@
+# Hearth Progress Checklist (`H001`–`H069`)
+
+Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
+
+## Phase H0 — Foundation & Strata Client Wiring (`phase/h0-foundation`)
+- [x] **H001** — `chore(memory): bootstrap Hearth agent memory and copy AGENTS.hearth.md` *(22518fa)*
+- [x] **H002** — `chore(repo): fork WIDE layout, preserve .npmrc mirror and add Hearth workspace packages` *(c3634eb)*
+- [x] **H003** — `feat(db): extend Prisma schema with plans, entitlements, sandboxes, ssh keys and sync state` *(dc6badc)*
+- [x] **H004** — `feat(plans): seed Start, Plus, Pro and Max plans with entitlement evaluator` *(d98de3b)*
+- [x] **H005** — `feat(strata): add typed Strata client wrapper, health probe and SSE event consumer` *(c2e5a67)*
+- [x] **H006** — `test(contract): verify Hearth Strata client against real stratad or fake-Strata harness` *(1fb8384)*
+- [x] **H007** — `docs(arch): document Hearth architecture and Strata boundary` *(51aa6a7)*
+
+## Phase H1 — Drive Sandbox Namespaces (`Drive` repo `feat/sandbox-namespaces`)
+- [ ] **H008** — `feat(drive): add opaque sandbox_blobs namespace and per-owner storage accounting`
+- [ ] **H009** — `security(drive): enforce per-owner isolation and constant-time service auth on sandbox_blobs`
+- [ ] **H010** — `feat(drive): add sandbox_home root folder kind with 409 locked_by_sandbox guard`
+- [ ] **H011** — `feat(drive): add separate sandbox_home file policy allowing source code and dotfiles`
+- [ ] **H012** — `feat(drive): add Home Sync API with atomic base_version commits and change feed`
+- [ ] **H013** — `feat(drive): add KeyProvider derivation endpoint for Hearth A.2 contract`
+- [ ] **H014** — `test(drive): add Drive sandbox_blobs, sandbox_home lock and policy regression tests`
+- [ ] **H015** — `docs(drive): document sandbox_blobs and sandbox_home APIs`
+
+## Phase H2 — Hearth Contract Server & Sandbox Lifecycle API (`phase/h2-lifecycle`)
+- [ ] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive`
+- [ ] **H017** — `feat(contract): implement A.2 KeyProvider HTTP bridge in apps/api`
+- [ ] **H018** — `security(hooks): implement A.3 signed pre_start and post_stop hook receiver with replay guard`
+- [ ] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity`
+- [ ] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)`
+- [ ] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)`
+- [ ] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs`
+- [ ] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata`
+- [ ] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement`
+- [ ] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3`
+
+## Phase H3 — Two-Way Home Sync (`phase/h3-sync`)
+- [ ] **H026** — `feat(sync): scaffold apps/sync-worker with per-sandbox lock and state tracking`
+- [ ] **H027** — `feat(sync): implement pre_start hydration (Drive sandbox_home -> Strata Home API)`
+- [ ] **H028** — `feat(sync): implement post_stop flush (Strata Home API -> Drive sandbox_home)`
+- [ ] **H029** — `feat(sync): add live incremental sync watching Strata /home/events SSE + Drive change feed`
+- [ ] **H030** — `feat(sync): add conflict resolution policy (conflict copy, never silent overwrite)`
+- [ ] **H031** — `security(sync): enforce symlink non-following, path validation and size/quota caps in sync`
+- [ ] **H032** — `test(sync): add two-way sync, conflict, overflow-resync and post_stop durability tests`
+
+## Phase H4 — Access Channels: Terminal, SSH Gateway & Port Proxy (`phase/h4-access`)
+- [ ] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY`
+- [ ] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)`
+- [ ] **H035** — `feat(ssh): build apps/ssh-gateway (pubkey-only SSH -> wake-on-use -> Strata PTY)`
+- [ ] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit`
+- [ ] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)`
+- [ ] **H038** — `feat(proxy): build apps/port-proxy routing HTTPS/WS to Strata TCP tunnel`
+- [ ] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits`
+- [ ] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy`
+
+## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
+- [ ] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`
+- [ ] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)`
+- [ ] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)`
+- [ ] **H044** — `feat(web): wire xterm.js terminal and Exec/Output panel to Strata sandbox (keeping WIDE runner for ephemeral Run)`
+- [ ] **H045** — `feat(web): add Checkpoints, Clone, Diff and Restore UI with typed destructive confirmations`
+- [ ] **H046** — `feat(web): add Ports panel (live discovered ports, private/public toggle, copy URL) and SSH Keys settings`
+- [ ] **H047** — `feat(web): add Quota 80/95/100% banners and Capacity Exceeded stop-candidate modal`
+- [ ] **H048** — `feat(drive-ui): add live Sandboxes panel inside Drive UI (RAM/CPU + Home/System/Checkpoints breakdown)`
+- [ ] **H049** — `test(e2e): add Playwright E2E suite for full Hearth user journey (create -> IDE -> sync -> terminal -> port -> checkpoint)`
+
+## Phase H6 — Abuse Policy, Hardening, Operations & Release (`phase/h6-release`)
+- [ ] **H050** — `feat(abuse): add Hearth abuse policy handler consuming Strata abuse.suspect events`
+- [ ] **H051** — `security(audit): add comprehensive security audit log and redaction verification across Hearth services`
+- [ ] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints`
+- [ ] **H053** — `feat(ops): add Prometheus metrics, structured logs and health/readiness probes for all Hearth services`
+- [ ] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config`
+- [ ] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite`
+- [ ] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide`
+- [ ] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report`
+
+## Reserved (`H058`–`H069`)
+- [ ] **H058**–**H069** — *Reserved for post-v0.1 review fixes, staging soak drills, or optional Phase H7 / Zero-Knowledge `SessionKeyProvider` integration.*
