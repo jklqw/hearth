@@ -1,4 +1,5 @@
 import type { DriveSyncClient, StrataHomeClient } from "./clients.js";
+import type { ConflictRecord } from "./conflict.js";
 import { flushSandboxHome } from "./flush.js";
 import { hydrateSandboxHome } from "./hydrate.js";
 import type { SandboxSyncLock } from "./lock.js";
@@ -15,6 +16,8 @@ export interface LiveHomeSyncerOptions {
   drivePollIntervalMs?: number | undefined;
   backoffBaseMs?: number | undefined;
   backoffMaxMs?: number | undefined;
+  resolveConflicts?: boolean | undefined;
+  onConflict?: ((record: ConflictRecord) => void | Promise<void>) | undefined;
   onError?: ((source: "sse" | "flush" | "poll" | "resync", err: unknown) => void) | undefined;
   onFlush?: ((result: Awaited<ReturnType<typeof flushSandboxHome>>) => void) | undefined;
   onHydrate?: ((result: Awaited<ReturnType<typeof hydrateSandboxHome>>) => void) | undefined;
@@ -121,6 +124,8 @@ export class LiveHomeSyncer {
               strata: this.opts.strata,
               lock: this.opts.lock,
               stateRepo: this.opts.stateRepo,
+              resolveConflicts: this.opts.resolveConflicts ?? true,
+              onConflict: this.opts.onConflict,
             },
             { sandboxId: this.opts.sandboxId, ownerId: this.opts.ownerId },
           );

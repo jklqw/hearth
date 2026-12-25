@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
 import type { DriveCommitOp, DriveSyncClient, StrataHomeClient } from "./clients.js";
+import { SyncClientError } from "./clients.js";
+import {
+  resolveSyncConflict,
+  type ConflictRecord,
+  type LocalSyncChange,
+} from "./conflict.js";
 import type { SandboxSyncLock } from "./lock.js";
 import type { SyncStateRepository } from "./state.js";
 
@@ -10,6 +16,10 @@ export interface FlushDeps {
   stateRepo: SyncStateRepository;
   lockTtlMs?: number | undefined;
   lockWaitMs?: number | undefined;
+  resolveConflicts?: boolean | undefined;
+  onConflict?: ((record: ConflictRecord) => void | Promise<void>) | undefined;
+  now?: (() => Date) | undefined;
+  shortId?: string | undefined;
 }
 
 export interface FlushResult {
@@ -19,6 +29,7 @@ export interface FlushResult {
   upserted: number;
   deleted: number;
   committed: boolean;
+  conflicts?: ConflictRecord[] | undefined;
 }
 
 function sha256Hex(data: Buffer): string {
@@ -34,8 +45,12 @@ async function buildDriveSnapshot(
   drive: DriveSyncClient,
   sandboxId: string,
   ownerId: string,
-): Promise<{ version: number; files: Map<string, { sha256: string | null; sizeBytes: number }> }> {
-  const files = new Map<string, { sha256: string | null; sizeBytes: number }>();
+  baseVersion: number,
+): Promise<{
+  version: number;
+  baselineFiles: Map<string, { sha256: string | null; sizeBytes: number }>;
+}> {
+  const baselineFiles = new Map<string, { sha256: string | null; sizeBytes: number }>();
   let cursor = 0;
   let version = 0;
 
@@ -43,10 +58,13 @@ async function buildDriveSnapshot(
     const page = await drive.getChanges(sandboxId, ownerId, cursor, 200);
     version = Math.max(version, page.current_version);
     for (const ch of page.changes) {
+      if (ch.version > baseVersion) {
+        continue;
+      }
       if (ch.op === "delete") {
-        files.delete(ch.path);
+        baselineFiles.delete(ch.path);
       } else {
-        files.set(ch.path, { sha256: ch.sha256, sizeBytes: ch.size_bytes });
+        baselineFiles.set(ch.path, { sha256: ch.sha256, sizeBytes: ch.size_bytes });
       }
     }
     if (!page.next_cursor) break;
@@ -55,7 +73,7 @@ async function buildDriveSnapshot(
     cursor = nextNum;
   }
 
-  return { version, files };
+  return { version, baselineFiles };
 }
 
 /**
@@ -82,7 +100,12 @@ export async function flushSandboxHome(
       });
 
       try {
-        const snapshot = await buildDriveSnapshot(deps.drive, params.sandboxId, params.ownerId);
+        const snapshot = await buildDriveSnapshot(
+          deps.drive,
+          params.sandboxId,
+          params.ownerId,
+          baseVersion,
+        );
         const strataEntries = await deps.strata.listTree(params.sandboxId);
 
         const seenPaths = new Set<string>();
@@ -97,7 +120,7 @@ export async function flushSandboxHome(
             continue;
           }
           seenPaths.add(entry.path);
-          const driveEntry = snapshot.files.get(entry.path);
+          const driveEntry = snapshot.baselineFiles.get(entry.path);
 
           // Fast path when tree entry already carries matching sha256 + size.
           if (
@@ -125,7 +148,7 @@ export async function flushSandboxHome(
           upserted += 1;
         }
 
-        for (const drivePath of snapshot.files.keys()) {
+        for (const drivePath of snapshot.baselineFiles.keys()) {
           if (!seenPaths.has(drivePath)) {
             ops.push({ op: "delete", path: drivePath, size_bytes: 0 });
             deleted += 1;
@@ -152,15 +175,66 @@ export async function flushSandboxHome(
           await deps.drive.uploadFile(params.sandboxId, params.ownerId, item.path, item.data);
         }
 
-        const commitRes = await deps.drive.commitChanges(
-          params.sandboxId,
-          params.ownerId,
-          baseVersion,
-          ops,
-        );
+        let commitVersion: number;
+        let finalUpserted = upserted;
+        let finalDeleted = deleted;
+        let finalCommitted = true;
+        let conflicts: ConflictRecord[] | undefined;
+
+        try {
+          const commitRes = await deps.drive.commitChanges(
+            params.sandboxId,
+            params.ownerId,
+            baseVersion,
+            ops,
+          );
+          commitVersion = commitRes.version;
+        } catch (err) {
+          if (
+            deps.resolveConflicts &&
+            err instanceof SyncClientError &&
+            err.status === 409 &&
+            err.code === "version_conflict"
+          ) {
+            const localChanges: LocalSyncChange[] = [
+              ...toUpload.map((item) => ({
+                path: item.path,
+                op: "upsert" as const,
+                data: item.data,
+                sha256: item.sha256,
+                sizeBytes: item.sizeBytes,
+              })),
+              ...ops
+                .filter((op) => op.op === "delete")
+                .map((op) => ({
+                  path: op.path,
+                  op: "delete" as const,
+                  sizeBytes: 0,
+                })),
+            ];
+            const resolved = await resolveSyncConflict({
+              drive: deps.drive,
+              strata: deps.strata,
+              sandboxId: params.sandboxId,
+              ownerId: params.ownerId,
+              baseVersion,
+              localChanges,
+              now: deps.now,
+              shortId: deps.shortId,
+              onConflict: deps.onConflict,
+            });
+            commitVersion = resolved.version;
+            finalUpserted = resolved.upserted;
+            finalDeleted = resolved.deleted;
+            finalCommitted = resolved.committed;
+            conflicts = resolved.conflicts;
+          } else {
+            throw err;
+          }
+        }
 
         await deps.stateRepo.upsert(params.sandboxId, {
-          driveBaseVersion: String(commitRes.version),
+          driveBaseVersion: String(commitVersion),
           lastFlushedAt: new Date(),
           status: "idle",
           lastError: null,
@@ -169,10 +243,11 @@ export async function flushSandboxHome(
         return {
           sandboxId: params.sandboxId,
           baseVersion,
-          version: commitRes.version,
-          upserted,
-          deleted,
-          committed: true,
+          version: commitVersion,
+          upserted: finalUpserted,
+          deleted: finalDeleted,
+          committed: finalCommitted,
+          ...(conflicts !== undefined ? { conflicts } : {}),
         };
       } catch (err) {
         await deps.stateRepo.upsert(params.sandboxId, {
