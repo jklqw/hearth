@@ -43,8 +43,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H032** — `test(sync): add two-way sync, conflict, overflow-resync and post_stop durability tests` *(fa6d8dc)*
 
 ## Phase H4 — Access Channels: Terminal, SSH Gateway & Port Proxy (`phase/h4-access`)
-- [x] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY` *(in-commit)*
-- [ ] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)`
+- [x] **H033** — `feat(terminal): add wake-on-use WebSocket terminal proxy to Strata PTY` *(bf86507)*
+- [x] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)` *(in-commit)*
 - [ ] **H035** — `feat(ssh): build apps/ssh-gateway (pubkey-only SSH -> wake-on-use -> Strata PTY)`
 - [ ] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit`
 - [ ] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)`
