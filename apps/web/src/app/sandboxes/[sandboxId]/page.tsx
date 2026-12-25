@@ -23,6 +23,7 @@ import {
 import { SandboxShell, iconBtnStyle } from "@/components/SandboxShell";
 import { SandboxStateBadge } from "@/components/SandboxStateBadge";
 import { SandboxCheckpointsPanel } from "@/components/SandboxCheckpointsPanel";
+import { SandboxPortsPanel } from "@/components/SandboxPortsPanel";
 import { Sparkline } from "@/components/Sparkline";
 import {
   formatBytes,
@@ -440,6 +441,7 @@ export default function SandboxDetailPage() {
             )}
           </section>
 
+          <SandboxPortsPanel sandboxId={sandbox.id} />
           <SandboxCheckpointsPanel sandboxId={sandbox.id} />
         </>
       )}

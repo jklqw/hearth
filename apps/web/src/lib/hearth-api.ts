@@ -184,6 +184,28 @@ export interface DiffResult {
   [key: string]: unknown;
 }
 
+export interface PortItem {
+  port: number;
+  routeId: string | null;
+  subdomain: string;
+  previewUrl: string;
+  isPublic: boolean;
+  discovered: boolean;
+  protocol: string | null;
+  address: string | null;
+  state: string | null;
+  createdAt: string | null;
+}
+
+export interface SshKeyItem {
+  id: string;
+  name: string;
+  algorithm: "ssh-ed25519" | "ssh-rsa";
+  fingerprint: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
 export const hearthApi = {
   listSandboxes: () => api<{ sandboxes: SandboxSummary[] }>("/api/v1/sandboxes"),
 
@@ -302,6 +324,36 @@ export const hearthApi = {
     api<DiffResult>(
       `/api/v1/sandboxes/${encodeURIComponent(id)}/diff${against ? `?against=${encodeURIComponent(against)}` : ""}`,
     ),
+
+  listPorts: (id: string) =>
+    api<{ sandboxId: string; previewDomain: string; ports: PortItem[] }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/ports`,
+    ),
+
+  createPort: (id: string, port: number, isPublic = false) =>
+    api<{ route: { id: string; port: number; subdomain: string; previewUrl: string; isPublic: boolean } }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/ports`,
+      { method: "POST", body: { port, isPublic } },
+    ),
+
+  togglePortVisibility: (id: string, port: number, isPublic: boolean) =>
+    api<{ route: { id: string; port: number; subdomain: string; previewUrl: string; isPublic: boolean } }>(
+      `/api/v1/sandboxes/${encodeURIComponent(id)}/ports/${port}`,
+      { method: "PATCH", body: { isPublic } },
+    ),
+
+  deletePort: (id: string, port: number) =>
+    api<void>(`/api/v1/sandboxes/${encodeURIComponent(id)}/ports/${port}`, {
+      method: "DELETE",
+    }),
+
+  listSshKeys: () => api<{ keys: SshKeyItem[] }>("/api/v1/ssh-keys"),
+
+  addSshKey: (payload: { name: string; publicKey: string }) =>
+    api<{ key: SshKeyItem }>("/api/v1/ssh-keys", { method: "POST", body: payload }),
+
+  deleteSshKey: (id: string) =>
+    api<void>(`/api/v1/ssh-keys/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 export function formatBytes(bytes: number): string {

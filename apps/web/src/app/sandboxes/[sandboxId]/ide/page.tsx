@@ -11,6 +11,7 @@ import {
   ChevronRight,
   FileCode2,
   FilePlus2,
+  Globe,
   Moon,
   Play,
   RefreshCw,
@@ -337,6 +338,13 @@ export default function SandboxIdePage() {
             {activeTab.saving ? "Saving…" : "Save"}
           </button>
         )}
+        <Link
+          href={`/sandboxes/${sandboxId}#ports`}
+          style={{ ...iconBtn, textDecoration: "none", gap: 4, alignItems: "center", fontSize: 11.5, padding: "4px 8px" }}
+          title="Manage Ports & Preview URLs"
+        >
+          <Globe size={13} strokeWidth={1.6} /> Ports
+        </Link>
         <button
           onClick={() => setShowDrawer((v) => !v)}
           style={{
