@@ -7,7 +7,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - **Source of truth:** `AGENTS.hearth.md` (referenced from root `AGENTS.md`).
 - **Active branch:** `phase/h6-release` (branched from `main` at `185c69c`, tag `phase-h5-done`).
 - **External engine:** `strata` v0.1.0 consumed strictly via OpenAPI v1.0.0 (`@strata/client` mirrored in `packages/strata-client`) and Contract 1.0 (A.1 Blobs, A.2 Keys, A.3 Hooks). Do not modify Strata internals here.
-- **Sibling repo:** `jklqw/Drive` (branch `feat/sandbox-namespaces`, Phase H1).
+- **Sibling repo:** `jklqw/Drive` (`main` at `c703f44`, tags `phase-h1-done`, `phase-h5-drive-done`).
 - **Preserved WIDE runner:** `apps/runner` stays **untouched** for ephemeral single-file "Run" jobs. `apps/api` must never depend on `dockerode` or the Docker socket.
 
 ## Environment Facts (Verified 2026-12-25)
@@ -30,9 +30,9 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`), `phase-h4-done` (`6b3755e`), `phase-h5-done` (`185c69c`).
-- **Session H13 complete (`H050`–`H053` on `phase/h6-release`):**
-  - `H050` `9f44cf0` (abuse policy handler + routes), `H051` `a659375` (redaction + audit + `RedisDeliveryReplayGuard`), `H052` `3b46278` (CSP + cookie isolation + CSRF + per-user rate limit), `H053` `ed8c29f` (Prometheus metrics + `/healthz` `/readyz` `/metrics` across all 4 services), plus `phase-h2-lifecycle.test.ts` unique `delivery_id` fix for live Redis replay window.
-- Verification (`HEAD` on `phase/h6-release`): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, full `pnpm test` **263/263 passed** (56/56 files, 0 flakes, live Postgres 16 + Redis 7: `api` 108/108, `sync-worker` 60/60, `contracts` 34/34, `sandbox` 16/16, `runner` 15/15, `port-proxy` 12/12, `ssh-gateway` 11/11, `database` 3/3, `strata-client` 3/3, `editor` 1/1).
+- **Phase H6 complete on `phase/h6-release` (`H001`–`H057` 100% complete!):**
+  - `H050` `9f44cf0`, `H051` `a659375` (+ `60d582c`), `H052` `3b46278`, `H053` `ed8c29f`, `H054` `b80dbfd`, `H055` `dee869d`, `H056` `0c98235`, `H057` `8299f0b`.
+- Verification (`0c98235`, docs-only `H057` after): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `docker compose --profile proxy config --quiet` 0, Playwright E2E **1/1 passed** (`5.0s`, headless `/usr/bin/chromium`, `page.route`), full `pnpm test` **264/264 passed** (57/57 files, 0 flakes, live Postgres 16 + Redis 7: `api` 109/109, `sync-worker` 60/60, `contracts` 34/34, `sandbox` 16/16, `runner` 15/15, `port-proxy` 12/12, `ssh-gateway` 11/11, `database` 3/3, `strata-client` 3/3, `editor` 1/1).
 - Note: Always run Next.js 15 builds with `env -u NODE_ENV pnpm build` (`.env` sets `NODE_ENV=development`).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: `H054` — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config` (Session H14: `H054`–`H057`).
+- Next exact step: Human review -> merge `phase/h6-release` to `main` -> tag `v0.1.0`.

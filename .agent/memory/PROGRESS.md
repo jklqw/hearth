@@ -71,7 +71,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config` *(b80dbfd)*
 - [x] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite` *(dee869d)*
 - [x] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide` *(0c98235)*
-- [x] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report` *(in-commit)*
+- [x] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report` *(8299f0b)*
 
 ## Reserved (`H058`–`H069`)
 - [ ] **H058**–**H069** — *Reserved for post-v0.1 review fixes, staging soak drills, or optional Phase H7 / Zero-Knowledge `SessionKeyProvider` integration.*
