@@ -67,6 +67,12 @@ const EnvSchema = z.object({
     .min(1_000)
     .max(3_600_000)
     .default(60_000),
+
+  // Optional bearer token protecting GET /metrics (H053).
+  METRICS_TOKEN: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

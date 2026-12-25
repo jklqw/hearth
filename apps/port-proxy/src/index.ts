@@ -1,5 +1,6 @@
 export * from "./security.js";
 export * from "./server.js";
+export * from "./ops.js";
 
 export const PROXY_LOG_REDACT_PATHS: readonly string[] = [
   "authorization",

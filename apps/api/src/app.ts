@@ -10,6 +10,7 @@ import { ZodError } from "zod";
 import type { AppEnv } from "./config/env.js";
 import { AppError } from "./lib/errors.js";
 import { healthRoutes } from "./routes/health.js";
+import { opsRoutes } from "./routes/ops.js";
 import { authRoutes } from "./routes/auth.js";
 import { workspaceRoutes } from "./routes/workspaces.js";
 import { fileRoutes } from "./routes/files.js";
@@ -39,6 +40,7 @@ import {
 } from "./plugins/hearth-rate-limit.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
+import { createHearthMetrics, type HearthMetrics } from "@ide/contracts";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
 import type { KeyDerivationProvider } from "./services/key-provider.js";
 import { createPinoRedactConfig } from "./services/redaction.js";
@@ -55,6 +57,7 @@ export interface AppDeps {
   abusePolicy?: AbusePolicyHandler;
   isAbuseAdmin?: (userId: string) => boolean;
   hearthMutationRateLimit?: HearthRateLimitOptions;
+  metrics?: HearthMetrics;
 }
 
 declare module "fastify" {
@@ -69,6 +72,7 @@ declare module "fastify" {
     strataEventConsumer?: StrataEventConsumer;
     abusePolicy?: AbusePolicyHandler;
     isAbuseAdmin?: (userId: string) => boolean;
+    metrics: HearthMetrics;
   }
 }
 
@@ -84,6 +88,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     trustProxy: false,
     bodyLimit: 5 * 1024 * 1024,
     requestIdHeader: "x-request-id",
+  });
+
+  const metrics = deps.metrics ?? createHearthMetrics();
+  app.decorate("metrics", metrics);
+  app.addHook("onResponse", async (request, reply) => {
+    metrics.recordHttpRequest("api", request.method, reply.statusCode);
   });
 
   app.decorate("env", env);
@@ -215,6 +225,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   await app.register(healthRoutes);
+  await app.register(opsRoutes);
   await app.register(authRoutes);
   await app.register(workspaceRoutes);
   await app.register(fileRoutes);
