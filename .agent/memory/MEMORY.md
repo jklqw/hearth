@@ -5,7 +5,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 ## Project Identity
 - **Repo:** `hearth` — fork of `jklqw/WIDE` (pnpm monorepo: Next.js 15, Fastify, Prisma/PostgreSQL 16, Redis 7, BullMQ).
 - **Source of truth:** `AGENTS.hearth.md` (referenced from root `AGENTS.md`).
-- **Active branch:** `phase/h0-foundation` (branched from `main` at `45eb5fe`).
+- **Active branch:** `phase/h2-lifecycle` (branched from `main` at `8931ff0`, tag `phase-h0-done`).
 - **External engine:** `strata` v0.1.0 consumed strictly via OpenAPI v1.0.0 (`@strata/client` mirrored in `packages/strata-client`) and Contract 1.0 (A.1 Blobs, A.2 Keys, A.3 Hooks). Do not modify Strata internals here.
 - **Sibling repo:** `jklqw/Drive` (branch `feat/sandbox-namespaces`, Phase H1).
 - **Preserved WIDE runner:** `apps/runner` stays **untouched** for ephemeral single-file "Run" jobs. `apps/api` must never depend on `dockerode` or the Docker socket.
@@ -17,7 +17,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - `.npmrc`: pinned to `registry=https://registry.npmmirror.com` (`registry.npmjs.org` unreachable — keep intact).
 - Docker CLI: `29.9.2`, Docker Compose `v5.8.0` (daemon socket `unix:///run/kiri/docker.sock` currently absent).
 - Podman: `5.8.10` rootless (cached images: `ubuntu:24.04`, `ubuntu:26.04`, `archlinux:latest`; no `postgres:16-alpine` cached; socket inactive).
-- Host DB/Redis: `psql`/`postgres`/`redis-server` not installed on host; nothing listening on `5432` or `6379`.
+- Host DB/Redis: **LIVE** on `127.0.0.1:5432` and `127.0.0.1:6379` (verified 2026-12-25 during Session H5; `.env` present).
 - Strata client source on disk: `../strata/clients/ts` (`@strata/client` v0.1.0, OpenAPI `1.0.0`).
 - Vitest note: use `Buffer.compare` instead of `toEqual` on multi-MB buffers.
 
@@ -29,8 +29,9 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - Never weaken tests or claim a command passed unless executed in the current session.
 
 ## Current Status
-- **Phase H0 complete** (`H001`–`H007` on `phase/h0-foundation`):
-  - `H001` `22518fa`, `H002` `c3634eb`, `H003` `dc6badc`, `H004` `d98de3b`, H1 closeout `32275fd`, `H005` `c2e5a67`, `H006` `1fb8384`, `H007` `51aa6a7`.
-- Verification: `build` 0, `typecheck` 0, `lint` 0 (`B003` resolved), 103/103 DB/Redis-free tests passing.
-- Open blockers: `B001` (no Docker/Postgres/Redis running on host for live migrate/seed/api/runner tests), `B002` (untracked `docs/program/`).
-- Next exact step: Live Postgres `db:migrate`/`db:seed` check + merge approval into `main` -> **Phase H1 (`H008` in `Drive` repo `feat/sandbox-namespaces`)**.
+- **Phase H0 merged** (`phase-h0-done` on `main`, `8931ff0`).
+- **Session H5 complete** (`H016`–`H020` on `phase/h2-lifecycle`):
+  - `H016` `ae1b232`, `H017` `9cf3337`, `H018` `5937222`, `H019` `0ba34bb`, `H020` `e85b523`.
+- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **155/155 passed** (with live Postgres/Redis).
+- Open blockers: `B002` (untracked `docs/program/`).
+- Next exact step: `H021` — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` (Session H6: `H021`–`H025`).
