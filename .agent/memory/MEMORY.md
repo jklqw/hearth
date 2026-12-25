@@ -30,8 +30,8 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`).
-- **Session H9 complete (`H033`–`H036` on `phase/h4-access`):**
-  - `H033` `bf86507`, `H034` `b568e45`, `H035` `90361fa`, `H036` `3302e7a`.
-- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **234/234 passed** (`api` 92/92, `sync-worker` 58/58, `contracts` 33/33, `sandbox` 16/16, `runner` 15/15, `ssh-gateway` 10/10, `database` 3/3, `strata-client` 3/3, `port-proxy` 3/3, `editor` 1/1).
+- **Session H9 & H10 complete — Phase H4 (`H033`–`H040`) complete on `phase/h4-access`:**
+  - `H033` `bf86507`, `H034` `b568e45`, `H035` `90361fa`, `H036` `3302e7a`, `H037` `bd87317`, `H038` `1af08e4`, `H039` `4e4a7ff`, `H040` `7a1aafa` (`docs/phase-reports/phase-h4.md`).
+- Verification: `build` 0, `typecheck` 0, `lint` 0, full `pnpm test` **244/244 passed** (`api` 94/94, `sync-worker` 58/58, `contracts` 33/33, `sandbox` 16/16, `runner` 15/15, `port-proxy` 11/11, `ssh-gateway` 10/10, `database` 3/3, `strata-client` 3/3, `editor` 1/1).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: `H037` — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)` (Session H10: `H037`–`H040`).
+- Next exact step: `Phase H4 merge approval → Phase H5 H041` (`feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`).
