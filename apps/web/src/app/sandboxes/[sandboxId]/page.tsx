@@ -25,6 +25,8 @@ import { SandboxStateBadge } from "@/components/SandboxStateBadge";
 import { SandboxCheckpointsPanel } from "@/components/SandboxCheckpointsPanel";
 import { SandboxPortsPanel } from "@/components/SandboxPortsPanel";
 import { Sparkline } from "@/components/Sparkline";
+import { CapacityExceededModal, type StopCandidate } from "@/components/CapacityExceededModal";
+import { ApiError } from "@/lib/api-client";
 import {
   formatBytes,
   formatRelativeTime,
@@ -52,6 +54,13 @@ export default function SandboxDetailPage() {
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [capacityModal, setCapacityModal] = useState<{
+    action: SandboxLifecycleAction["action"];
+    title: string;
+    message: string;
+    candidates: StopCandidate[];
+    retryAfterSeconds?: number | undefined;
+  } | null>(null);
 
   const loadCore = useCallback(async () => {
     if (!sandboxId) return;
@@ -112,7 +121,30 @@ export default function SandboxDetailPage() {
       setSandbox(res.sandbox);
       await loadCore();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? `${action} failed: ${err.message}` : "Action failed");
+      if (
+        err instanceof ApiError &&
+        (err.code === "capacity_exceeded" || err.code === "plan_limit_exceeded")
+      ) {
+        const details = err.details as
+          | {
+              candidates?: Array<{ id?: string; name?: string; state?: string }>;
+              runningSandboxes?: Array<{ id?: string; name?: string; state?: string }>;
+              retry_after?: number;
+            }
+          | undefined;
+        const rawList = details?.candidates ?? details?.runningSandboxes ?? [];
+        setCapacityModal({
+          action,
+          title: err.code === "plan_limit_exceeded" ? "Running sandbox limit reached" : "Host capacity exceeded",
+          message: err.message,
+          candidates: rawList
+            .filter((c): c is { id: string; name?: string; state?: string } => typeof c.id === "string")
+            .map((c) => ({ id: c.id, name: c.name ?? c.id, state: c.state ?? "running" })),
+          retryAfterSeconds: details?.retry_after,
+        });
+      } else {
+        setErrorMsg(err instanceof Error ? `${action} failed: ${err.message}` : "Action failed");
+      }
     } finally {
       setBusyAction(null);
     }
@@ -444,6 +476,22 @@ export default function SandboxDetailPage() {
           <SandboxPortsPanel sandboxId={sandbox.id} />
           <SandboxCheckpointsPanel sandboxId={sandbox.id} />
         </>
+      )}
+
+      {capacityModal && sandbox && (
+        <CapacityExceededModal
+          title={capacityModal.title}
+          message={capacityModal.message}
+          candidates={capacityModal.candidates}
+          retryAfterSeconds={capacityModal.retryAfterSeconds}
+          onStopAndRetry={async (candidateId) => {
+            await hearthApi.lifecycle(candidateId, "stop");
+            const retryAction = capacityModal.action;
+            setCapacityModal(null);
+            await runAction(retryAction);
+          }}
+          onClose={() => setCapacityModal(null)}
+        />
       )}
     </SandboxShell>
   );

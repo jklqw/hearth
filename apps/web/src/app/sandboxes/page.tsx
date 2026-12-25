@@ -30,6 +30,7 @@ import {
 } from "@/lib/hearth-api";
 import { SandboxShell, iconBtnStyle } from "@/components/SandboxShell";
 import { SandboxStateBadge } from "@/components/SandboxStateBadge";
+import { CapacityExceededModal, type StopCandidate } from "@/components/CapacityExceededModal";
 
 const SANDBOX_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -64,6 +65,15 @@ export default function SandboxesDashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<SandboxSummary | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  const [capacityState, setCapacityState] = useState<{
+    targetId: string;
+    action: "wake" | "stop" | "evict";
+    title: string;
+    message: string;
+    candidates: StopCandidate[];
+    retryAfterSeconds?: number | undefined;
+  } | null>(null);
 
   const loadAll = useCallback(async () => {
     setErrorBanner(null);
@@ -135,9 +145,39 @@ export default function SandboxesDashboardPage() {
       await hearthApi.lifecycle(sbx.id, action);
       await loadAll();
     } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? `${action} failed for ${sbx.name}: ${err.message}` : "Action failed",
-      );
+      if (
+        err instanceof ApiError &&
+        (err.code === "capacity_exceeded" || err.code === "plan_limit_exceeded")
+      ) {
+        const details = err.details as
+          | {
+              candidates?: Array<{ id?: string; name?: string; state?: string }>;
+              runningSandboxes?: Array<{ id?: string; name?: string; state?: string }>;
+              retry_after?: number;
+            }
+          | undefined;
+        const rawList = details?.candidates ?? details?.runningSandboxes ?? [];
+        const candidates: StopCandidate[] =
+          rawList.length > 0
+            ? rawList
+                .filter((c): c is { id: string; name?: string; state?: string } => typeof c.id === "string")
+                .map((c) => ({ id: c.id, name: c.name ?? c.id, state: c.state ?? "running" }))
+            : sandboxes
+                .filter((s) => s.id !== sbx.id && (s.state === "running" || s.state === "starting"))
+                .map((s) => ({ id: s.id, name: s.name, state: s.state }));
+        setCapacityState({
+          targetId: sbx.id,
+          action,
+          title: err.code === "plan_limit_exceeded" ? "Running sandbox limit reached" : "Host capacity exceeded",
+          message: err.message,
+          candidates,
+          retryAfterSeconds: details?.retry_after,
+        });
+      } else {
+        setErrorBanner(
+          err instanceof Error ? `${action} failed for ${sbx.name}: ${err.message}` : "Action failed",
+        );
+      }
     } finally {
       setBusyId(null);
     }
@@ -644,6 +684,24 @@ export default function SandboxesDashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {capacityState && (
+        <CapacityExceededModal
+          title={capacityState.title}
+          message={capacityState.message}
+          candidates={capacityState.candidates}
+          retryAfterSeconds={capacityState.retryAfterSeconds}
+          onStopAndRetry={async (candidateId) => {
+            await hearthApi.lifecycle(candidateId, "stop");
+            const retryTarget = capacityState.targetId;
+            const retryAction = capacityState.action;
+            setCapacityState(null);
+            await hearthApi.lifecycle(retryTarget, retryAction);
+            await loadAll();
+          }}
+          onClose={() => setCapacityState(null)}
+        />
       )}
     </SandboxShell>
   );

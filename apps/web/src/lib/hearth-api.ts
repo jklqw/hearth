@@ -122,8 +122,8 @@ export interface OOMHistoryResponse {
 export interface QuotaAlertItem {
   id: string;
   thresholdPct: number;
-  usedBytes: string;
-  quotaBytes: string;
+  usedBytes: number | string;
+  quotaBytes: number | string;
   acknowledgedAt: string | null;
   createdAt: string;
 }
@@ -246,6 +246,12 @@ export const hearthApi = {
     api<OOMHistoryResponse>(`/api/v1/sandboxes/${encodeURIComponent(id)}/oom`),
 
   listQuotaAlerts: () => api<{ alerts: QuotaAlertItem[] }>("/api/v1/quota/alerts"),
+
+  ackQuotaAlert: (id: string) =>
+    api<QuotaAlertItem>(`/api/v1/quota/alerts/${encodeURIComponent(id)}/ack`, {
+      method: "POST",
+      body: {},
+    }),
 
   createTerminalTicket: (id: string, cols = 120, rows = 30) =>
     api<TerminalTicketResponse>(`/api/v1/sandboxes/${encodeURIComponent(id)}/terminals`, {

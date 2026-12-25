@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LogOut, Moon, Server, Sun, FolderGit2, Settings } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { QuotaBanner } from "@/components/QuotaBanner";
 
 export function SandboxShell({
   children,
@@ -132,7 +133,10 @@ export function SandboxShell({
         </button>
       </header>
 
-      <main style={{ maxWidth, margin: "0 auto", padding: "24px 20px 48px" }}>{children}</main>
+      <main style={{ maxWidth, margin: "0 auto", padding: "24px 20px 48px" }}>
+        <QuotaBanner />
+        {children}
+      </main>
     </div>
   );
 }
