@@ -7,8 +7,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H002** — `chore(repo): fork WIDE layout, preserve .npmrc mirror and add Hearth workspace packages` *(c3634eb)*
 - [x] **H003** — `feat(db): extend Prisma schema with plans, entitlements, sandboxes, ssh keys and sync state` *(dc6badc)*
 - [x] **H004** — `feat(plans): seed Start, Plus, Pro and Max plans with entitlement evaluator` *(d98de3b)*
-- [x] **H005** — `feat(strata): add typed Strata client wrapper, health probe and SSE event consumer` *(this commit)*
-- [ ] **H006** — `test(contract): verify Hearth Strata client against real stratad or fake-Strata harness`
+- [x] **H005** — `feat(strata): add typed Strata client wrapper, health probe and SSE event consumer` *(c2e5a67)*
+- [x] **H006** — `test(contract): verify Hearth Strata client against real stratad or fake-Strata harness` *(this commit)*
 - [ ] **H007** — `docs(arch): document Hearth architecture and Strata boundary`
 
 ## Phase H1 — Drive Sandbox Namespaces (`Drive` repo `feat/sandbox-namespaces`)
