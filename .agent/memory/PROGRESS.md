@@ -30,8 +30,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` *(aaecfb7)*
 - [x] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs` *(c84be47)*
 - [x] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata` *(a816434)*
-- [x] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement` *(this commit)*
-- [ ] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3`
+- [x] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement` *(a6565a8)*
+- [x] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3` *(this commit)*
 
 ## Phase H3 — Two-Way Home Sync (`phase/h3-sync`)
 - [ ] **H026** — `feat(sync): scaffold apps/sync-worker with per-sandbox lock and state tracking`
