@@ -19,11 +19,13 @@ import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
+import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
 
 export interface AppDeps {
   env: AppEnv;
   prisma?: PrismaClient;
   redis?: Redis;
+  strata?: HearthStrataClient;
 }
 
 declare module "fastify" {
@@ -31,6 +33,7 @@ declare module "fastify" {
     env: AppEnv;
     prisma: PrismaClient;
     redis: Redis;
+    strata?: HearthStrataClient;
   }
 }
 
@@ -62,6 +65,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorate("env", env);
   if (deps.prisma) app.decorate("prisma", deps.prisma);
   if (deps.redis) app.decorate("redis", deps.redis);
+  const strata = deps.strata ?? createStrataClientFromEnv(env, app.log);
+  if (strata) app.decorate("strata", strata);
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON

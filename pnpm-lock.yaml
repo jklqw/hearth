@@ -59,6 +59,9 @@ importers:
       '@fastify/websocket':
         specifier: ^11.0.0
         version: 11.3.7
+      '@hearth/strata-client':
+        specifier: workspace:*
+        version: link:../../packages/strata-client
       '@ide/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

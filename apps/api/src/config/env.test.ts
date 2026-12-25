@@ -34,4 +34,18 @@ describe("loadEnv", () => {
       }),
     ).toThrow(/placeholder/);
   });
+
+  it("accepts empty optional Strata env vars and parses configured timeout", () => {
+    const env = loadEnv({
+      ...base,
+      STRATA_BASE_URL: "",
+      STRATA_SOCKET_PATH: "",
+      STRATA_TOKEN_FILE: "",
+      STRATA_REQUEST_TIMEOUT_MS: "5000",
+    });
+    expect(env.STRATA_BASE_URL).toBeUndefined();
+    expect(env.STRATA_SOCKET_PATH).toBeUndefined();
+    expect(env.STRATA_TOKEN_FILE).toBeUndefined();
+    expect(env.STRATA_REQUEST_TIMEOUT_MS).toBe(5000);
+  });
 });

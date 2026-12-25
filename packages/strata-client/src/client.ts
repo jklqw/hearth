@@ -26,8 +26,9 @@ export class StrataError extends Error {
   public readonly code: string;
   public readonly details?: unknown;
   public readonly requestId?: string | undefined;
+  public readonly retryAfter?: number | undefined;
 
-  constructor(status: number, body: ErrorEnvelope) {
+  constructor(status: number, body: ErrorEnvelope, retryAfter?: number) {
     super(
       body.request_id
         ? `strata api ${status} (${body.code}): ${body.message} [request_id=${body.request_id}]`
@@ -38,6 +39,7 @@ export class StrataError extends Error {
     this.code = body.code;
     this.details = body.details;
     this.requestId = body.request_id;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -115,7 +117,21 @@ export class StrataClient {
       } catch {
         // Keep fallback envelope when response body is not JSON.
       }
-      throw new StrataError(res.status, errBody);
+      const rawRetryAfter = res.headers.get("retry-after");
+      let retryAfter: number | undefined;
+      if (rawRetryAfter !== null) {
+        const parsedSeconds = Number(rawRetryAfter);
+        if (Number.isFinite(parsedSeconds) && parsedSeconds >= 0) {
+          retryAfter = parsedSeconds;
+        }
+      }
+      if (retryAfter === undefined && errBody.details && typeof errBody.details === "object") {
+        const candidate = (errBody.details as { retry_after?: unknown }).retry_after;
+        if (typeof candidate === "number" && Number.isFinite(candidate) && candidate >= 0) {
+          retryAfter = candidate;
+        }
+      }
+      throw new StrataError(res.status, errBody, retryAfter);
     }
     if (res.status === 204) {
       return undefined as T;
@@ -305,15 +321,20 @@ export class StrataClient {
   async *streamEvents(params?: {
     owner?: string | undefined;
     sandboxId?: string | undefined;
+    lastEventId?: string | undefined;
     signal?: AbortSignal | undefined;
   }): AsyncGenerator<StrataEvent> {
     const q = new URLSearchParams();
     if (params?.owner) q.set("owner", params.owner);
     if (params?.sandboxId) q.set("sandbox_id", params.sandboxId);
     const qs = q.toString() ? `?${q.toString()}` : "";
+    const headers: Record<string, string> = { Accept: "text/event-stream" };
+    if (params?.lastEventId) {
+      headers["Last-Event-ID"] = params.lastEventId;
+    }
     const init: RequestInit = {
       method: "GET",
-      headers: this.buildHeaders({ headers: { Accept: "text/event-stream" } }),
+      headers: this.buildHeaders({ headers }),
     };
     if (params?.signal !== undefined) {
       init.signal = params.signal;
@@ -327,31 +348,54 @@ export class StrataClient {
     }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    const signal = params?.signal;
+    const onAbort = () => {
+      void reader.cancel().catch(() => {});
+    };
+    if (signal) {
+      if (signal.aborted) {
+        onAbort();
+      } else {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
+    }
     let buffer = "";
     try {
-      while (true) {
+      while (!signal?.aborted) {
         const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        if (done || signal?.aborted) break;
+        buffer += decoder.decode(value, { stream: true }).replaceAll("\r\n", "\n");
         let idx = buffer.indexOf("\n\n");
         while (idx !== -1) {
           const chunk = buffer.slice(0, idx);
           buffer = buffer.slice(idx + 2);
           idx = buffer.indexOf("\n\n");
-          const dataLines = chunk
-            .split("\n")
-            .filter((l) => l.startsWith("data:"))
-            .map((l) => l.slice(5).trim());
+          let frameId: string | undefined;
+          const dataLines: string[] = [];
+          for (const line of chunk.split("\n")) {
+            if (line.startsWith("id:")) {
+              frameId = line.slice(3).trim();
+            } else if (line.startsWith("data:")) {
+              dataLines.push(line.slice(5).trim());
+            }
+          }
           if (dataLines.length === 0) continue;
           const raw = dataLines.join("\n");
           try {
-            yield JSON.parse(raw) as StrataEvent;
+            const event = JSON.parse(raw) as StrataEvent;
+            if (frameId && !event.id) {
+              event.id = frameId;
+            }
+            yield event;
           } catch {
             // Skip non-JSON heartbeat/comment frames.
           }
         }
       }
     } finally {
+      if (signal) {
+        signal.removeEventListener("abort", onAbort);
+      }
       reader.releaseLock();
     }
   }

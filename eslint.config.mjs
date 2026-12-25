@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/*.config.{js,mjs,cjs}",
       "**/prisma/**",
+      "**/next-env.d.ts",
     ],
   },
   js.configs.recommended,

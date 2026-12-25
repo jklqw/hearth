@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { checkStrataHealth } from "../services/strata-client.js";
 
 export async function healthRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/health", async () => ({
@@ -28,9 +29,17 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
       ok = false;
     }
 
+    let strata: Awaited<ReturnType<typeof checkStrataHealth>> | undefined;
+    if (request.server.strata) {
+      // Non-blocking: Strata status is reported without failing core API readiness.
+      strata = await checkStrataHealth(request.server.strata);
+      checks.strata = strata.status;
+    }
+
     return reply.status(ok ? 200 : 503).send({
       status: ok ? "ready" : "degraded",
       checks,
+      ...(strata ? { strata } : {}),
       timestamp: new Date().toISOString(),
     });
   });
