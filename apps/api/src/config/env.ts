@@ -33,6 +33,24 @@ const EnvSchema = z.object({
     z.string().min(1).optional(),
   ),
   STRATA_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(10_000),
+
+  // Strata <-> Hearth Contract v1.0 & Drive integration (H016-H018).
+  STRATA_CONTRACT_TOKEN: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
+  STRATA_HOOK_SECRET: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
+  DRIVE_API_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
+  DRIVE_SERVICE_TOKEN: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().min(1).optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

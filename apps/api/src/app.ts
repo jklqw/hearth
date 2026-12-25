@@ -15,17 +15,31 @@ import { workspaceRoutes } from "./routes/workspaces.js";
 import { fileRoutes } from "./routes/files.js";
 import { executionRoutes } from "./routes/executions.js";
 import { terminalApiRoutes } from "./routes/terminals.js";
+import { strataBlobsRoutes } from "./routes/strata-blobs.js";
+import { strataKeysRoutes } from "./routes/strata-keys.js";
+import { strataHooksRoutes, type StrataHookHandler } from "./routes/strata-hooks.js";
+import { sandboxRoutes } from "./routes/sandboxes.js";
+import { checkpointRoutes } from "./routes/checkpoints.js";
+import { usageRoutes } from "./routes/usage.js";
+import { quotaRoutes } from "./routes/quota.js";
+import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
+import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
+import type { KeyDerivationProvider } from "./services/key-provider.js";
 
 export interface AppDeps {
   env: AppEnv;
   prisma?: PrismaClient;
   redis?: Redis;
   strata?: HearthStrataClient;
+  keyProvider?: KeyDerivationProvider;
+  strataHookHandler?: StrataHookHandler;
+  driveUsageFetcher?: DriveUsageFetcher;
+  strataEventConsumer?: StrataEventConsumer;
 }
 
 declare module "fastify" {
@@ -34,6 +48,10 @@ declare module "fastify" {
     prisma: PrismaClient;
     redis: Redis;
     strata?: HearthStrataClient;
+    keyProvider?: KeyDerivationProvider;
+    strataHookHandler?: StrataHookHandler;
+    driveUsageFetcher?: DriveUsageFetcher;
+    strataEventConsumer?: StrataEventConsumer;
   }
 }
 
@@ -67,6 +85,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (deps.redis) app.decorate("redis", deps.redis);
   const strata = deps.strata ?? createStrataClientFromEnv(env, app.log);
   if (strata) app.decorate("strata", strata);
+  if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
+  if (deps.strataHookHandler) app.decorate("strataHookHandler", deps.strataHookHandler);
+  if (deps.driveUsageFetcher) app.decorate("driveUsageFetcher", deps.driveUsageFetcher);
+  if (deps.strataEventConsumer) {
+    app.decorate("strataEventConsumer", deps.strataEventConsumer);
+    app.addHook("onClose", async () => {
+      await deps.strataEventConsumer?.stop();
+    });
+  }
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
@@ -160,6 +187,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(fileRoutes);
   await app.register(executionRoutes);
   await app.register(terminalApiRoutes);
+  await app.register(strataBlobsRoutes);
+  await app.register(strataKeysRoutes);
+  await app.register(strataHooksRoutes);
+  await app.register(sandboxRoutes);
+  await app.register(checkpointRoutes);
+  await app.register(usageRoutes);
+  await app.register(quotaRoutes);
 
   return app;
 }

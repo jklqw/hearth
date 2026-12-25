@@ -22,16 +22,16 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [ ] **H015** — `docs(drive): document sandbox_blobs and sandbox_home APIs`
 
 ## Phase H2 — Hearth Contract Server & Sandbox Lifecycle API (`phase/h2-lifecycle`)
-- [ ] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive`
-- [ ] **H017** — `feat(contract): implement A.2 KeyProvider HTTP bridge in apps/api`
-- [ ] **H018** — `security(hooks): implement A.3 signed pre_start and post_stop hook receiver with replay guard`
-- [ ] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity`
-- [ ] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)`
-- [ ] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)`
-- [ ] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs`
-- [ ] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata`
-- [ ] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement`
-- [ ] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3`
+- [x] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive` *(ae1b232)*
+- [x] **H017** — `feat(contract): implement A.2 KeyProvider HTTP bridge in apps/api` *(9cf3337)*
+- [x] **H018** — `security(hooks): implement A.3 signed pre_start and post_stop hook receiver with replay guard` *(5937222)*
+- [x] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity` *(0ba34bb)*
+- [x] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)` *(e85b523)*
+- [x] **H021** — `feat(sandboxes): add wake-on-use orchestrator (cold -> hydrate -> start -> ready)` *(aaecfb7)*
+- [x] **H022** — `feat(checkpoints): expose checkpoint create, list, restore, clone, diff and delete APIs` *(c84be47)*
+- [x] **H023** — `feat(usage): add unified user storage & live stats API aggregating Drive + Strata` *(a816434)*
+- [x] **H024** — `feat(quota): implement 80/95/100% quota ladder alerts and soft-block enforcement` *(a6565a8)*
+- [x] **H025** — `test(lifecycle): add integration tests for plans, wake-on-use, quota ladder and contract A.1-A.3` *(773f25c)*
 
 ## Phase H3 — Two-Way Home Sync (`phase/h3-sync`)
 - [ ] **H026** — `feat(sync): scaffold apps/sync-worker with per-sandbox lock and state tracking`

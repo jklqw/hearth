@@ -196,6 +196,15 @@ export class StrataClient {
     );
   }
 
+  restartSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(id)}:restart`,
+      undefined,
+      opts,
+    );
+  }
+
   pauseSandbox(id: string, opts?: RequestOptions): Promise<Sandbox> {
     return this.requestJSON(
       "POST",
@@ -291,6 +300,59 @@ export class StrataClient {
       "POST",
       `/v1/sandboxes/${encodeURIComponent(sandboxId)}/checkpoints`,
       req,
+      opts,
+    );
+  }
+
+  restoreCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<JobResponse> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/checkpoints/${encodeURIComponent(checkpointId)}:restore`,
+      undefined,
+      opts,
+    );
+  }
+
+  deleteCheckpoint(
+    sandboxId: string,
+    checkpointId: string,
+    opts?: RequestOptions,
+  ): Promise<void> {
+    return this.requestJSON(
+      "DELETE",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/checkpoints/${encodeURIComponent(checkpointId)}`,
+      undefined,
+      opts,
+    );
+  }
+
+  cloneSandbox(
+    sandboxId: string,
+    req: { owner_id: string; name: string; checkpoint_id?: string | undefined },
+    opts?: RequestOptions,
+  ): Promise<Sandbox> {
+    return this.requestJSON(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}:clone`,
+      req,
+      opts,
+    );
+  }
+
+  diffSandbox(
+    sandboxId: string,
+    against?: string,
+    opts?: RequestOptions,
+  ): Promise<unknown> {
+    const qs = against ? `?against=${encodeURIComponent(against)}` : "";
+    return this.requestJSON(
+      "GET",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/diff${qs}`,
+      undefined,
       opts,
     );
   }
