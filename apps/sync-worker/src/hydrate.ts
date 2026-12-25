@@ -1,5 +1,12 @@
 import type { DriveSyncChange, DriveSyncClient, StrataHomeClient } from "./clients.js";
 import type { SandboxSyncLock } from "./lock.js";
+import {
+  assertFileCountWithinLimit,
+  assertFileSizeWithinLimit,
+  assertSafeSyncPath,
+  assertTotalBytesWithinLimit,
+  type SyncSecurityLimits,
+} from "./security.js";
 import type { SyncStateRepository } from "./state.js";
 
 export interface HydrateDeps {
@@ -9,6 +16,7 @@ export interface HydrateDeps {
   stateRepo: SyncStateRepository;
   lockTtlMs?: number | undefined;
   lockWaitMs?: number | undefined;
+  limits?: SyncSecurityLimits | undefined;
 }
 
 export interface HydrateResult {
@@ -67,8 +75,21 @@ export async function hydrateSandboxHome(
           cursor = nextNum;
         }
 
+        // Validate all paths and metadata limits BEFORE mutating Strata.
+        assertFileCountWithinLimit(latestByPath.size, deps.limits);
+        let plannedBytes = 0;
+        for (const [relPath, change] of latestByPath.entries()) {
+          assertSafeSyncPath(relPath, deps.limits);
+          if (change.op !== "delete") {
+            assertFileSizeWithinLimit(relPath, change.size_bytes, deps.limits);
+            plannedBytes += change.size_bytes;
+          }
+        }
+        assertTotalBytesWithinLimit(plannedBytes, deps.limits);
+
         let upserted = 0;
         let deleted = 0;
+        let actualBytes = 0;
 
         for (const [relPath, change] of latestByPath.entries()) {
           if (change.op === "delete") {
@@ -76,6 +97,9 @@ export async function hydrateSandboxHome(
             deleted += 1;
           } else {
             const data = await deps.drive.downloadFile(params.sandboxId, params.ownerId, relPath);
+            assertFileSizeWithinLimit(relPath, data.length, deps.limits);
+            actualBytes += data.length;
+            assertTotalBytesWithinLimit(actualBytes, deps.limits);
             await deps.strata.putFile(params.sandboxId, relPath, data);
             upserted += 1;
           }

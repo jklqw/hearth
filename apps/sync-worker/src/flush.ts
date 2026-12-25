@@ -7,7 +7,20 @@ import {
   type LocalSyncChange,
 } from "./conflict.js";
 import type { SandboxSyncLock } from "./lock.js";
+import {
+  assertFileCountWithinLimit,
+  assertFileSizeWithinLimit,
+  assertSafeSyncPath,
+  assertTotalBytesWithinLimit,
+  isSymlinkEntry,
+  type SyncSecurityLimits,
+} from "./security.js";
 import type { SyncStateRepository } from "./state.js";
+
+export interface SkippedSyncEntry {
+  path: string;
+  reason: "symlink" | "special";
+}
 
 export interface FlushDeps {
   drive: DriveSyncClient;
@@ -18,6 +31,8 @@ export interface FlushDeps {
   lockWaitMs?: number | undefined;
   resolveConflicts?: boolean | undefined;
   onConflict?: ((record: ConflictRecord) => void | Promise<void>) | undefined;
+  onSkippedEntry?: ((entry: SkippedSyncEntry) => void) | undefined;
+  limits?: SyncSecurityLimits | undefined;
   now?: (() => Date) | undefined;
   shortId?: string | undefined;
 }
@@ -113,11 +128,25 @@ export async function flushSandboxHome(
         const ops: DriveCommitOp[] = [];
         let upserted = 0;
         let deleted = 0;
+        let fileCount = 0;
+        let uploadTotalBytes = 0;
 
         for (const entry of strataEntries) {
-          // Never follow symlinks or attempt to sync directories/special files.
-          if (entry.type !== "file") {
+          // Never follow symlinks (explicit type or POSIX mode bits).
+          if (isSymlinkEntry(entry)) {
+            deps.onSkippedEntry?.({ path: entry.path, reason: "symlink" });
             continue;
+          }
+          // Skip directories and special files.
+          if (entry.type !== "file") {
+            deps.onSkippedEntry?.({ path: entry.path, reason: "special" });
+            continue;
+          }
+          assertSafeSyncPath(entry.path, deps.limits);
+          fileCount += 1;
+          assertFileCountWithinLimit(fileCount, deps.limits);
+          if (entry.size !== undefined) {
+            assertFileSizeWithinLimit(entry.path, entry.size, deps.limits);
           }
           seenPaths.add(entry.path);
           const driveEntry = snapshot.baselineFiles.get(entry.path);
@@ -133,10 +162,14 @@ export async function flushSandboxHome(
           }
 
           const data = await deps.strata.getFile(params.sandboxId, entry.path);
+          assertFileSizeWithinLimit(entry.path, data.length, deps.limits);
           const digest = sha256Hex(data);
           if (driveEntry && driveEntry.sha256 === digest && driveEntry.sizeBytes === data.length) {
             continue;
           }
+
+          uploadTotalBytes += data.length;
+          assertTotalBytesWithinLimit(uploadTotalBytes, deps.limits);
 
           toUpload.push({ path: entry.path, data, sha256: digest, sizeBytes: data.length });
           ops.push({
@@ -150,6 +183,7 @@ export async function flushSandboxHome(
 
         for (const drivePath of snapshot.baselineFiles.keys()) {
           if (!seenPaths.has(drivePath)) {
+            assertSafeSyncPath(drivePath, deps.limits);
             ops.push({ op: "delete", path: drivePath, size_bytes: 0 });
             deleted += 1;
           }
@@ -222,6 +256,7 @@ export async function flushSandboxHome(
               now: deps.now,
               shortId: deps.shortId,
               onConflict: deps.onConflict,
+              limits: deps.limits,
             });
             commitVersion = resolved.version;
             finalUpserted = resolved.upserted;

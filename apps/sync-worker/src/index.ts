@@ -1,6 +1,7 @@
 export * from "./lock.js";
 export * from "./state.js";
 export * from "./clients.js";
+export * from "./security.js";
 export * from "./conflict.js";
 export * from "./hydrate.js";
 export * from "./flush.js";

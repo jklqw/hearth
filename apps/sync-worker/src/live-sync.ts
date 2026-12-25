@@ -3,6 +3,7 @@ import type { ConflictRecord } from "./conflict.js";
 import { flushSandboxHome } from "./flush.js";
 import { hydrateSandboxHome } from "./hydrate.js";
 import type { SandboxSyncLock } from "./lock.js";
+import type { SyncSecurityLimits } from "./security.js";
 import type { SyncStateRepository } from "./state.js";
 
 export interface LiveHomeSyncerOptions {
@@ -17,6 +18,7 @@ export interface LiveHomeSyncerOptions {
   backoffBaseMs?: number | undefined;
   backoffMaxMs?: number | undefined;
   resolveConflicts?: boolean | undefined;
+  limits?: SyncSecurityLimits | undefined;
   onConflict?: ((record: ConflictRecord) => void | Promise<void>) | undefined;
   onError?: ((source: "sse" | "flush" | "poll" | "resync", err: unknown) => void) | undefined;
   onFlush?: ((result: Awaited<ReturnType<typeof flushSandboxHome>>) => void) | undefined;
@@ -126,6 +128,7 @@ export class LiveHomeSyncer {
               stateRepo: this.opts.stateRepo,
               resolveConflicts: this.opts.resolveConflicts ?? true,
               onConflict: this.opts.onConflict,
+              limits: this.opts.limits,
             },
             { sandboxId: this.opts.sandboxId, ownerId: this.opts.ownerId },
           );
@@ -151,6 +154,7 @@ export class LiveHomeSyncer {
             strata: this.opts.strata,
             lock: this.opts.lock,
             stateRepo: this.opts.stateRepo,
+            limits: this.opts.limits,
           },
           { sandboxId: this.opts.sandboxId, ownerId: this.opts.ownerId, full: true },
         );
@@ -222,6 +226,7 @@ export class LiveHomeSyncer {
               strata: this.opts.strata,
               lock: this.opts.lock,
               stateRepo: this.opts.stateRepo,
+              limits: this.opts.limits,
             },
             { sandboxId: this.opts.sandboxId, ownerId: this.opts.ownerId },
           );

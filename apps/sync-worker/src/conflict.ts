@@ -6,6 +6,7 @@ import type {
   StrataHomeClient,
 } from "./clients.js";
 import { SyncClientError } from "./clients.js";
+import { assertSafeSyncPath, type SyncSecurityLimits } from "./security.js";
 
 export type ConflictKind = "both_modified" | "modify_vs_delete";
 
@@ -37,6 +38,7 @@ export interface ResolveConflictParams {
   shortId?: string | undefined;
   onConflict?: ((record: ConflictRecord) => void | Promise<void>) | undefined;
   maxRetries?: number | undefined;
+  limits?: SyncSecurityLimits | undefined;
 }
 
 export interface ResolveConflictResult {
@@ -167,6 +169,7 @@ export async function resolveSyncConflict(
     let pulled = 0;
 
     for (const local of params.localChanges) {
+      assertSafeSyncPath(local.path, params.limits);
       handledPaths.add(local.path);
       const remote = changedSinceBase.get(local.path);
 
@@ -289,6 +292,7 @@ export async function resolveSyncConflict(
 
     // Apply non-conflicting remote deltas into Strata.
     for (const [remotePath, remote] of changedSinceBase.entries()) {
+      assertSafeSyncPath(remotePath, params.limits);
       if (handledPaths.has(remotePath)) continue;
       if (remote.op === "delete") {
         strataDeletes.push(remotePath);

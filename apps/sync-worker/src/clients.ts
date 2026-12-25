@@ -1,3 +1,5 @@
+import { assertSafeSyncPath } from "./security.js";
+
 export class SyncClientError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -73,6 +75,7 @@ export interface DriveSyncClient {
 export interface StrataHomeTreeEntry {
   path: string;
   type: "file" | "dir" | "symlink" | string;
+  mode?: number | undefined;
   size?: number | undefined;
   sha256?: string | undefined;
   etag?: string | undefined;
@@ -172,6 +175,7 @@ export class HttpDriveSyncClient implements DriveSyncClient {
   }
 
   async downloadFile(sandboxId: string, ownerId: string, relPath: string): Promise<Buffer> {
+    assertSafeSyncPath(relPath);
     const res = await this.fetchImpl(
       `${this.baseUrl}/v1/sandbox-homes/${encodeURIComponent(sandboxId)}/sync/files/${encodePOSIXPath(relPath)}`,
       { method: "GET", headers: this.headers(ownerId), signal: AbortSignal.timeout(30_000) },
@@ -186,6 +190,7 @@ export class HttpDriveSyncClient implements DriveSyncClient {
     relPath: string,
     data: Buffer,
   ): Promise<void> {
+    assertSafeSyncPath(relPath);
     const res = await this.fetchImpl(
       `${this.baseUrl}/v1/sandbox-homes/${encodeURIComponent(sandboxId)}/sync/files/${encodePOSIXPath(relPath)}`,
       {
@@ -267,6 +272,7 @@ export class HttpStrataHomeClient implements StrataHomeClient {
   }
 
   async getFile(sandboxId: string, relPath: string): Promise<Buffer> {
+    assertSafeSyncPath(relPath);
     const res = await this.fetchImpl(
       `${this.baseUrl}/v1/sandboxes/${encodeURIComponent(sandboxId)}/home/files/${encodePOSIXPath(relPath)}`,
       { method: "GET", headers: this.headers(), signal: AbortSignal.timeout(30_000) },
@@ -276,6 +282,7 @@ export class HttpStrataHomeClient implements StrataHomeClient {
   }
 
   async putFile(sandboxId: string, relPath: string, data: Buffer): Promise<void> {
+    assertSafeSyncPath(relPath);
     const res = await this.fetchImpl(
       `${this.baseUrl}/v1/sandboxes/${encodeURIComponent(sandboxId)}/home/files/${encodePOSIXPath(relPath)}?mkdirs=true`,
       {
@@ -292,6 +299,7 @@ export class HttpStrataHomeClient implements StrataHomeClient {
   }
 
   async deleteFile(sandboxId: string, relPath: string): Promise<void> {
+    assertSafeSyncPath(relPath);
     const res = await this.fetchImpl(
       `${this.baseUrl}/v1/sandboxes/${encodeURIComponent(sandboxId)}/home/files/${encodePOSIXPath(relPath)}`,
       { method: "DELETE", headers: this.headers(), signal: AbortSignal.timeout(15_000) },
