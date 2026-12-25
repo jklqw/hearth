@@ -69,8 +69,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H052** — `security(web): update CSP, preview-origin isolation, CSRF and rate limits for all new Hearth endpoints` *(3b46278)*
 - [x] **H053** — `feat(ops): add Prometheus metrics, structured logs and health/readiness probes for all Hearth services` *(ed8c29f)*
 - [x] **H054** — `feat(deploy): add production Docker Compose / systemd deployment and reverse-proxy config` *(b80dbfd)*
-- [x] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite` *(in-commit)*
-- [ ] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide`
+- [x] **H055** — `test(security): run full cross-tenant, SSH-escape, port-proxy cookie-isolation and sync-traversal suite` *(dee869d)*
+- [x] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide` *(in-commit)*
 - [ ] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report`
 
 ## Reserved (`H058`–`H069`)
