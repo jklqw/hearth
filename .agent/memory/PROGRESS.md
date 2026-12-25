@@ -47,7 +47,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H034** — `feat(ssh): add user SSH public key management API (ed25519/rsa allowlist, fingerprints)` *(b568e45)*
 - [x] **H035** — `feat(ssh): build apps/ssh-gateway (pubkey-only SSH -> wake-on-use -> Strata PTY)` *(90361fa)*
 - [x] **H036** — `security(ssh): hard-disable password auth, remote/local/agent/X11 forwarding and brute-force rate limit` *(3302e7a)*
-- [ ] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)`
+- [x] **H037** — `feat(ports): add port discovery & route management API (private by default, explicit public toggle)` *(in-commit)*
 - [ ] **H038** — `feat(proxy): build apps/port-proxy routing HTTPS/WS to Strata TCP tunnel`
 - [ ] **H039** — `security(proxy): enforce host-header validation, SSRF/origin guards, cookie isolation and rate limits`
 - [ ] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy`

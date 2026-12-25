@@ -8,3 +8,4 @@ export * from "./plans.js";
 export * from "./sandboxes.js";
 export * from "./checkpoints.js";
 export * from "./ssh-keys.js";
+export * from "./ports.js";

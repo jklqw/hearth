@@ -14,6 +14,7 @@ import {
   type OOMHistoryResponse,
   type OwnerStatsResponse,
   type OwnerUsage,
+  type PortsListResponse,
   type RequestOptions,
   type Sandbox,
   type SandboxStatsResponse,
@@ -472,6 +473,12 @@ export class HearthStrataClient {
 
   portTunnelURL(sandboxId: string, port: number): string {
     return this.raw.portTunnelURL(sandboxId, port);
+  }
+
+  listSandboxPorts(sandboxId: string, opts?: RequestOptions): Promise<PortsListResponse> {
+    return this.run("listSandboxPorts", () =>
+      this.raw.listSandboxPorts(sandboxId, this.withTimeout(opts)),
+    );
   }
 
   streamEvents(params?: {
