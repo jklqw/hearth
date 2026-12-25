@@ -9,7 +9,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H004** — `feat(plans): seed Start, Plus, Pro and Max plans with entitlement evaluator` *(d98de3b)*
 - [x] **H005** — `feat(strata): add typed Strata client wrapper, health probe and SSE event consumer` *(c2e5a67)*
 - [x] **H006** — `test(contract): verify Hearth Strata client against real stratad or fake-Strata harness` *(1fb8384)*
-- [x] **H007** — `docs(arch): document Hearth architecture and Strata boundary` *(this commit)*
+- [x] **H007** — `docs(arch): document Hearth architecture and Strata boundary` *(51aa6a7)*
 
 ## Phase H1 — Drive Sandbox Namespaces (`Drive` repo `feat/sandbox-namespaces`)
 - [ ] **H008** — `feat(drive): add opaque sandbox_blobs namespace and per-owner storage accounting`

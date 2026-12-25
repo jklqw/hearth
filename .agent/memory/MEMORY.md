@@ -29,7 +29,8 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - Never weaken tests or claim a command passed unless executed in the current session.
 
 ## Current Status
-- Session H1 complete (`H001`–`H004` on `phase/h0-foundation`):
-  - `H001` `22518fa`, `H002` `c3634eb`, `H003` `dc6badc`, `H004` `d98de3b`.
-- Open blockers: `B001` (no Docker/Postgres/Redis running for live migrate/seed/api/runner tests), `B002` (untracked `docs/program/AGENTS.hearth.md`), `B003` (pre-existing `apps/web/next-env.d.ts` lint error).
-- Next exact step: `H005` — add typed Strata client wrapper, health probe and SSE event consumer (`Last-Event-ID` reconnect).
+- **Phase H0 complete** (`H001`–`H007` on `phase/h0-foundation`):
+  - `H001` `22518fa`, `H002` `c3634eb`, `H003` `dc6badc`, `H004` `d98de3b`, H1 closeout `32275fd`, `H005` `c2e5a67`, `H006` `1fb8384`, `H007` `51aa6a7`.
+- Verification: `build` 0, `typecheck` 0, `lint` 0 (`B003` resolved), 103/103 DB/Redis-free tests passing.
+- Open blockers: `B001` (no Docker/Postgres/Redis running on host for live migrate/seed/api/runner tests), `B002` (untracked `docs/program/`).
+- Next exact step: Live Postgres `db:migrate`/`db:seed` check + merge approval into `main` -> **Phase H1 (`H008` in `Drive` repo `feat/sandbox-namespaces`)**.
