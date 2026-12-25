@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
-import { Plus, FolderGit2, Search, Trash2, LogOut, Sun, Moon } from "lucide-react";
+import { Plus, FolderGit2, Search, Trash2, LogOut, Sun, Moon, Server } from "lucide-react";
 
 interface Ws { id: string; name: string; templateId: string; updatedAt: string; description: string | null }
 const TEMPLATES = ["blank","python","javascript","typescript","c","cpp","java","go","html-web"];
@@ -58,6 +58,9 @@ export default function Dashboard() {
     <div style={{ minHeight: "100vh", background: "var(--bg-canvas)" }}>
       <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 24px", height: 48, borderBottom: "1px solid var(--border)", background: "var(--bg-surface)" }}>
         <span style={{ fontWeight: 700, fontSize: 14, letterSpacing: -0.3 }}>WebIDE</span>
+        <button onClick={() => router.push("/sandboxes")} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "transparent", color: "var(--text-secondary)", cursor: "pointer", fontSize: 12.5 }}>
+          <Server size={14} strokeWidth={1.6} /> Sandboxes
+        </button>
         <div style={{ flex: 1 }} />
         <button onClick={toggleTheme} aria-label="Toggle theme" style={iconBtn}>{theme === "dark" ? <Sun size={16}/> : <Moon size={16}/>}</button>
         <span style={{ color: "var(--text-secondary)", fontSize: 13 }}>{me?.displayName}</span>

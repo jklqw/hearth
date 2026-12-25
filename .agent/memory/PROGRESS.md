@@ -53,7 +53,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H040** — `test(access): add E2E tests for wake-on-use terminal, SSH gateway restrictions and private/public port proxy` *(7a1aafa)*
 
 ## Phase H5 — Web UI, IDE Integration & Drive Sandboxes Panel (`phase/h5-ui`)
-- [ ] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)`
+- [x] **H041** — `feat(web): add Sandboxes Dashboard (create, plan/quota bars, status badges, wake/stop/evict)` *(in-commit)*
 - [ ] **H042** — `feat(web): add Sandbox Detail view (live CPU/RAM sparklines, storage breakdown, OOM & abuse alerts)`
 - [ ] **H043** — `feat(web): wire WIDE Monaco Workbench to Strata Home API (browse, edit, autosave, conflict modal)`
 - [ ] **H044** — `feat(web): wire xterm.js terminal and Exec/Output panel to Strata sandbox (keeping WIDE runner for ephemeral Run)`
