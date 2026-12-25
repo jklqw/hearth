@@ -22,8 +22,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [ ] **H015** — `docs(drive): document sandbox_blobs and sandbox_home APIs`
 
 ## Phase H2 — Hearth Contract Server & Sandbox Lifecycle API (`phase/h2-lifecycle`)
-- [x] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive` *(this commit)*
-- [ ] **H017** — `feat(contract): implement A.2 KeyProvider HTTP bridge in apps/api`
+- [x] **H016** — `feat(contract): implement A.1 BlobStore HTTP bridge in apps/api backed by Drive` *(ae1b232)*
+- [x] **H017** — `feat(contract): implement A.2 KeyProvider HTTP bridge in apps/api` *(this commit)*
 - [ ] **H018** — `security(hooks): implement A.3 signed pre_start and post_stop hook receiver with replay guard`
 - [ ] **H019** — `feat(sandboxes): add sandbox CRUD API enforcing plan entitlements and username parity`
 - [ ] **H020** — `feat(sandboxes): add lifecycle actions (start, stop, restart, pause, resume, evict, hydrate)`

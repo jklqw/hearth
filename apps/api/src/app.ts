@@ -16,17 +16,20 @@ import { fileRoutes } from "./routes/files.js";
 import { executionRoutes } from "./routes/executions.js";
 import { terminalApiRoutes } from "./routes/terminals.js";
 import { strataBlobsRoutes } from "./routes/strata-blobs.js";
+import { strataKeysRoutes } from "./routes/strata-keys.js";
 import { authPlugin } from "./plugins/auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import type { PrismaClient } from "@prisma/client";
 import { Redis } from "ioredis";
 import { createStrataClientFromEnv, type HearthStrataClient } from "./services/strata-client.js";
+import type { KeyDerivationProvider } from "./services/key-provider.js";
 
 export interface AppDeps {
   env: AppEnv;
   prisma?: PrismaClient;
   redis?: Redis;
   strata?: HearthStrataClient;
+  keyProvider?: KeyDerivationProvider;
 }
 
 declare module "fastify" {
@@ -35,6 +38,7 @@ declare module "fastify" {
     prisma: PrismaClient;
     redis: Redis;
     strata?: HearthStrataClient;
+    keyProvider?: KeyDerivationProvider;
   }
 }
 
@@ -68,6 +72,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (deps.redis) app.decorate("redis", deps.redis);
   const strata = deps.strata ?? createStrataClientFromEnv(env, app.log);
   if (strata) app.decorate("strata", strata);
+  if (deps.keyProvider) app.decorate("keyProvider", deps.keyProvider);
 
   await app.register(helmet, {
     contentSecurityPolicy: false, // tuned later for the web app; API serves JSON
@@ -162,6 +167,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(executionRoutes);
   await app.register(terminalApiRoutes);
   await app.register(strataBlobsRoutes);
+  await app.register(strataKeysRoutes);
 
   return app;
 }
