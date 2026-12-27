@@ -7,12 +7,24 @@ const HEARTH_MUTATION_PREFIXES = [
   "/api/v1/ssh-keys",
   "/api/v1/abuse",
   "/api/v1/quota",
+  "/api/v1/admin",
 ];
 
 export interface HearthRateLimitOptions {
   max: number;
   windowMs: number;
+  adminMax?: number | undefined;
+  adminWindowMs?: number | undefined;
   nowFn?: (() => number) | undefined;
+}
+
+export function isAdminMutationPath(urlPath: string, method: string): boolean {
+  if (!MUTATION_METHODS.has(method.toUpperCase())) {
+    return false;
+  }
+  const qIdx = urlPath.indexOf("?");
+  const pathname = qIdx >= 0 ? urlPath.slice(0, qIdx) : urlPath;
+  return pathname === "/api/v1/admin" || pathname.startsWith("/api/v1/admin/");
 }
 
 export function isHearthMutationPath(urlPath: string, method: string): boolean {
@@ -33,6 +45,8 @@ export function isHearthMutationPath(urlPath: string, method: string): boolean {
 export function createHearthMutationRateLimitHook(opts: HearthRateLimitOptions) {
   const max = Math.max(1, opts.max);
   const windowMs = Math.max(1_000, opts.windowMs);
+  const adminMax = Math.max(1, opts.adminMax ?? Math.min(max, 20));
+  const adminWindowMs = Math.max(1_000, opts.adminWindowMs ?? windowMs);
   const nowFn = opts.nowFn ?? Date.now;
   const buckets = new Map<string, number[]>();
   const maxBuckets = 10_000;
@@ -41,7 +55,7 @@ export function createHearthMutationRateLimitHook(opts: HearthRateLimitOptions) 
     if (buckets.size < maxBuckets) {
       return;
     }
-    const cutoff = now - windowMs;
+    const cutoff = now - Math.max(windowMs, adminWindowMs);
     for (const [key, timestamps] of buckets.entries()) {
       const recent = timestamps.filter((t) => t > cutoff);
       if (recent.length === 0) {
@@ -60,23 +74,27 @@ export function createHearthMutationRateLimitHook(opts: HearthRateLimitOptions) 
       return;
     }
 
+    const isAdmin = isAdminMutationPath(request.url, request.method);
+    const limitMax = isAdmin ? adminMax : max;
+    const limitWindowMs = isAdmin ? adminWindowMs : windowMs;
     const now = nowFn();
-    const cutoff = now - windowMs;
+    const cutoff = now - limitWindowMs;
     pruneIfNeeded(now);
 
     const sessionToken = request.cookies[SESSION_COOKIE];
+    const scopePrefix = isAdmin ? "admin:" : "";
     const bucketKey = request.user?.id
-      ? `user:${request.user.id}`
+      ? `${scopePrefix}user:${request.user.id}`
       : sessionToken
-        ? `sess:${hashToken(sessionToken).slice(0, 24)}`
-        : `ip:${request.ip}`;
+        ? `${scopePrefix}sess:${hashToken(sessionToken).slice(0, 24)}`
+        : `${scopePrefix}ip:${request.ip}`;
 
     const existing = buckets.get(bucketKey) ?? [];
     const recent = existing.filter((t) => t > cutoff);
 
-    if (recent.length >= max) {
+    if (recent.length >= limitMax) {
       const oldest = recent[0] ?? now;
-      const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+      const retryAfterSeconds = Math.max(1, Math.ceil((oldest + limitWindowMs - now) / 1000));
       reply.header("Retry-After", String(retryAfterSeconds));
       return reply.status(429).send({
         error: {

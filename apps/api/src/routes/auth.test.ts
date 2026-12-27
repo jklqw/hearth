@@ -92,6 +92,7 @@ describe("auth flow", () => {
     });
     expect(me.statusCode).toBe(200);
     expect(me.json().email).toBe(email);
+    expect(me.json().role).toBe("USER");
   });
 
   it("rejects bad credentials with constant-shape 401", async () => {

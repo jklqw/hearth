@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { LogOut, Moon, Server, Sun, FolderGit2, Settings } from "lucide-react";
+import { LogOut, Moon, Server, Sun, FolderGit2, Settings, Shield } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { QuotaBanner } from "@/components/QuotaBanner";
 
@@ -18,6 +18,7 @@ export function SandboxShell({
   const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [displayName, setDisplayName] = useState<string>("");
+  const [userRole, setUserRole] = useState<string>("USER");
 
   useEffect(() => {
     const saved = localStorage.getItem("webide-theme") as "dark" | "light" | null;
@@ -25,8 +26,11 @@ export function SandboxShell({
       setTheme(saved);
       document.documentElement.dataset.theme = saved;
     }
-    api<{ displayName: string }>("/api/v1/auth/me")
-      .then((u) => setDisplayName(u.displayName))
+    api<{ displayName: string; role?: string }>("/api/v1/auth/me")
+      .then((u) => {
+        setDisplayName(u.displayName);
+        setUserRole(u.role ?? "USER");
+      })
       .catch(() => router.replace("/login"));
   }, [router]);
 
@@ -42,10 +46,14 @@ export function SandboxShell({
     router.replace("/login");
   }
 
+  const isAdmin = userRole === "ADMIN" || userRole === "OWNER";
   const navItems = [
     { href: "/sandboxes", label: "Sandboxes", icon: Server, active: pathname?.startsWith("/sandboxes") },
     { href: "/dashboard", label: "Workspaces", icon: FolderGit2, active: pathname === "/dashboard" || pathname?.startsWith("/workspace") },
     { href: "/settings", label: "Settings", icon: Settings, active: pathname === "/settings" },
+    ...(isAdmin
+      ? [{ href: "/admin", label: "Admin", icon: Shield, active: pathname?.startsWith("/admin") }]
+      : []),
   ];
 
   return (

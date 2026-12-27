@@ -107,6 +107,33 @@ async function main() {
     },
   });
   console.log("ensured demo user has default start entitlement");
+
+  // Optional owner bootstrap via HEARTH_OWNER_EMAIL (never hardcode credentials).
+  const ownerEmailRaw = process.env.HEARTH_OWNER_EMAIL?.trim() ?? "";
+  if (ownerEmailRaw) {
+    const ownerEmailNorm = ownerEmailRaw.toLowerCase();
+    const ownerUser = await prisma.user.upsert({
+      where: { emailNorm: ownerEmailNorm },
+      update: { role: "OWNER" },
+      create: {
+        email: ownerEmailRaw,
+        emailNorm: ownerEmailNorm,
+        passwordHash: "!locked",
+        displayName: "Platform Owner",
+        role: "OWNER",
+      },
+    });
+    await prisma.userEntitlement.upsert({
+      where: { userId: ownerUser.id },
+      update: {},
+      create: {
+        userId: ownerUser.id,
+        planId: startPlanId,
+        quotaState: "ok",
+      },
+    });
+    console.log(`bootstrapped OWNER role for ${ownerEmailNorm}`);
+  }
 }
 
 main()

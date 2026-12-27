@@ -17,6 +17,7 @@ export const UserProfileSchema = z.object({
   id: z.string(),
   email: z.string().email(),
   displayName: z.string(),
+  role: z.enum(["USER", "ADMIN", "OWNER"]).default("USER"),
   status: z.enum(["active", "disabled"]),
   createdAt: z.string().datetime(),
 });

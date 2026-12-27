@@ -15,6 +15,7 @@ function makeUser(id: string): User {
     passwordHash: "!locked",
     displayName: id,
     status: "ACTIVE",
+    role: "USER",
     createdAt: new Date(),
     updatedAt: new Date(),
   };

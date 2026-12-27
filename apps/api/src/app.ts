@@ -25,6 +25,8 @@ import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
 import { abuseRoutes } from "./routes/abuse.js";
+import { adminTelemetryRoutes } from "./routes/admin-telemetry.js";
+import { adminRoutes } from "./routes/admin.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
 import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
@@ -33,6 +35,7 @@ import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
 import type { AbusePolicyHandler } from "./services/abuse-policy.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
+import { adminAuthPlugin } from "./plugins/admin-auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import {
   createHearthMutationRateLimitHook,
@@ -212,6 +215,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // Decorate the root instance directly (not via register) so route
   // plugins see app.requireAuth / app.prisma / app.redis.
   await authPlugin(app);
+  await adminAuthPlugin(app);
   await csrfPlugin(app);
   app.addHook("preHandler", csrfGuard);
   app.addHook(
@@ -220,6 +224,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       deps.hearthMutationRateLimit ?? {
         max: env.HEARTH_MUTATION_RATE_LIMIT_MAX,
         windowMs: env.HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS,
+        adminMax: env.ADMIN_MUTATION_RATE_LIMIT_MAX,
+        adminWindowMs: env.ADMIN_MUTATION_RATE_LIMIT_WINDOW_MS,
       },
     ),
   );
@@ -240,6 +246,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(usageRoutes);
   await app.register(quotaRoutes);
   await app.register(abuseRoutes);
+  await app.register(adminTelemetryRoutes);
+  await app.register(adminRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
   await app.register(sandboxHomeFileRoutes);

@@ -5,7 +5,7 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 ## Project Identity
 - **Repo:** `hearth` — fork of `jklqw/WIDE` (pnpm monorepo: Next.js 15, Fastify, Prisma/PostgreSQL 16, Redis 7, BullMQ).
 - **Source of truth:** `AGENTS.hearth.md` (referenced from root `AGENTS.md`).
-- **Active branch:** `phase/h6-release` (branched from `main` at `185c69c`, tag `phase-h5-done`).
+- **Active branch:** `phase/h7-admin` (branched from `main` at `53dcd1f`, tag `v0.1.0` / `phase-h6-done`).
 - **External engine:** `strata` v0.1.0 consumed strictly via OpenAPI v1.0.0 (`@strata/client` mirrored in `packages/strata-client`) and Contract 1.0 (A.1 Blobs, A.2 Keys, A.3 Hooks). Do not modify Strata internals here.
 - **Sibling repo:** `jklqw/Drive` (`main` at `c703f44`, tags `phase-h1-done`, `phase-h5-drive-done`).
 - **Preserved WIDE runner:** `apps/runner` stays **untouched** for ephemeral single-file "Run" jobs. `apps/api` must never depend on `dockerode` or the Docker socket.
@@ -29,10 +29,10 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 - Never weaken tests or claim a command passed unless executed in the current session.
 
 ## Current Status
-- **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`), `phase-h4-done` (`6b3755e`), `phase-h5-done` (`185c69c`).
-- **Phase H6 complete on `phase/h6-release` (`H001`–`H057` 100% complete!):**
-  - `H050` `9f44cf0`, `H051` `a659375` (+ `60d582c`), `H052` `3b46278`, `H053` `ed8c29f`, `H054` `b80dbfd`, `H055` `dee869d`, `H056` `0c98235`, `H057` `8299f0b`.
-- Verification (`0c98235`, docs-only `H057` after): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `docker compose --profile proxy config --quiet` 0, Playwright E2E **1/1 passed** (`5.0s`, headless `/usr/bin/chromium`, `page.route`), full `pnpm test` **264/264 passed** (57/57 files, 0 flakes, live Postgres 16 + Redis 7: `api` 109/109, `sync-worker` 60/60, `contracts` 34/34, `sandbox` 16/16, `runner` 15/15, `port-proxy` 12/12, `ssh-gateway` 11/11, `database` 3/3, `strata-client` 3/3, `editor` 1/1).
+- **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`), `phase-h4-done` (`6b3755e`), `phase-h5-done` (`185c69c`), `phase-h6-done` / `v0.1.0` (`53dcd1f`).
+- **Phase H7 complete on `phase/h7-admin` (`H058`–`H063`):**
+  - `H058` `9a70291`, `H059` `d4aa7ec`, `H060` `41e64b0`, `H061` `3bb85a1`, `H062` `fa847e6`, `H063` `35e566d`.
+- Verification (Phase H7 complete): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `pnpm test` **287/287 passed** (62/62 files, 0 flakes, no manual timeout flags; `api` 132/132 in `8.18s`), Playwright E2E `admin.spec.ts` + `hearth.spec.ts` **3/3 passed (`3.7s`)**, `dangerouslySetInnerHTML` = `NONE`, `git diff main..HEAD -- apps/runner | wc -c` = `0`.
 - Note: Always run Next.js 15 builds with `env -u NODE_ENV pnpm build` (`.env` sets `NODE_ENV=development`).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: Human review -> merge `phase/h6-release` to `main` -> tag `v0.1.0`.
+- Next exact step: Human review -> merge `phase/h7-admin` to `main` (do not start `H064` without approval).
