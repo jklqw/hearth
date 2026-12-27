@@ -78,8 +78,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H059** — `feat(admin): add host resource telemetry and service health/metrics aggregator` *(d4aa7ec)*
 - [x] **H060** — `feat(admin): add fleet monitor, top consumers, abuse overview and safe control endpoints` *(41e64b0)*
 - [x] **H061** — `security(admin): harden admin endpoints with rate limiting, IP allowlist support, Caddy rules and security tests` *(3bb85a1)*
-- [x] **H062** — `feat(web): add Admin Monitoring Dashboard (/admin) for host telemetry, service health, fleet control and audit logs`
-- [ ] **H063** — `test(admin): add Phase H7 admin dashboard E2E tests, vitest timeout hardening and phase-h7.md report`
+- [x] **H062** — `feat(web): add Admin Monitoring Dashboard (/admin) for host telemetry, service health, fleet control and audit logs` *(fa847e6)*
+- [x] **H063** — `test(admin): add Phase H7 admin dashboard E2E tests, vitest timeout hardening and phase-h7.md report`
 
 ## Reserved (`H064`–`H069`)
 - [ ] **H064**–**H069** — *Reserved for Phase H8, post-v0.1 review fixes, staging soak drills, or optional Zero-Knowledge `SessionKeyProvider` integration.*
