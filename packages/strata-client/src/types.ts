@@ -262,3 +262,47 @@ export interface StrataClientOptions {
   fetch?: typeof globalThis.fetch | undefined;
   headers?: Record<string, string> | undefined;
 }
+
+export interface StrataImageCatalogEntry {
+  id: string;
+  name: string;
+  version: string;
+  tag: string;
+  digest: string;
+  sizeBytes: number;
+  baseOs: string;
+  createdAt: string;
+  immutable: boolean;
+  isBuiltin: boolean;
+  base_digest?: string | undefined;
+  layers?: string[] | undefined;
+  labels?: Record<string, string> | undefined;
+}
+
+export interface StrataImageListResponse {
+  images: StrataImageCatalogEntry[];
+}
+
+export interface CommitTemplateRequest {
+  templateSlug: string;
+  versionTag: string;
+  description?: string | undefined;
+  scrubPaths?: string[] | undefined;
+}
+
+export interface CommitTemplateResponse {
+  id: string;
+  name: string;
+  tag: string;
+  imageRef: string;
+  canonicalRef: string;
+  digest: string;
+  sizeBytes: number;
+  baseOs: string;
+  immutable: boolean;
+  sourceSandbox: string;
+  scrub?: {
+    removed_entries: number;
+    paths: string[];
+  } | undefined;
+}

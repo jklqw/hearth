@@ -109,6 +109,7 @@ async function main() {
   console.log("ensured demo user has default start entitlement");
 
   // Optional owner bootstrap via HEARTH_OWNER_EMAIL (never hardcode credentials).
+  let catalogOwnerId = demoUser.id;
   const ownerEmailRaw = process.env.HEARTH_OWNER_EMAIL?.trim() ?? "";
   if (ownerEmailRaw) {
     const ownerEmailNorm = ownerEmailRaw.toLowerCase();
@@ -123,6 +124,7 @@ async function main() {
         role: "OWNER",
       },
     });
+    catalogOwnerId = ownerUser.id;
     await prisma.userEntitlement.upsert({
       where: { userId: ownerUser.id },
       update: {},
@@ -134,6 +136,50 @@ async function main() {
     });
     console.log(`bootstrapped OWNER role for ${ownerEmailNorm}`);
   }
+
+  // Idempotently seed built-in Base OS catalog metadata (H065).
+  const baseTemplate = await prisma.template.upsert({
+    where: { slug: "ubuntu-24-04" },
+    update: {
+      name: "Ubuntu 24.04 LTS",
+      baseOs: "ubuntu-24.04",
+      visibility: "GLOBAL",
+      status: "PUBLISHED",
+    },
+    create: {
+      slug: "ubuntu-24-04",
+      name: "Ubuntu 24.04 LTS",
+      description: "Official Hearth base OS image built on Ubuntu 24.04 LTS (noble).",
+      baseOs: "ubuntu-24.04",
+      ownerId: catalogOwnerId,
+      visibility: "GLOBAL",
+      status: "PUBLISHED",
+    },
+  });
+  await prisma.templateVersion.upsert({
+    where: {
+      templateId_version: {
+        templateId: baseTemplate.id,
+        version: "1.0.1",
+      },
+    },
+    update: {
+      strataImageRef: "ubuntu-24.04@1.0.1",
+      status: "PUBLISHED",
+    },
+    create: {
+      templateId: baseTemplate.id,
+      version: "1.0.1",
+      strataImageId: "builtin_ubuntu_24_04_1_0_1",
+      strataImageRef: "ubuntu-24.04@1.0.1",
+      digestSha256: "sha256:builtin-ubuntu-24.04-1.0.1",
+      sizeBytes: 0n,
+      changelog: "Built-in Ubuntu 24.04 LTS base image.",
+      status: "PUBLISHED",
+      createdById: catalogOwnerId,
+    },
+  });
+  console.log("ensured built-in base OS template catalog (ubuntu-24-04@1.0.1)");
 }
 
 main()

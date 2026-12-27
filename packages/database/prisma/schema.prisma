@@ -41,6 +41,9 @@ model User {
   sshPublicKeys  SshPublicKey[]
   quotaAlerts    QuotaAlert[]
   abuseIncidents AbuseIncident[]
+  templates      Template[]
+  templateVersions TemplateVersion[]
+  templateBuildSessions TemplateBuildSession[]
 
   @@map("users")
 }
@@ -330,4 +333,94 @@ model AbuseIncident {
   @@index([userId, createdAt])
   @@index([sandboxId, createdAt])
   @@map("abuse_incidents")
+}
+
+// ---- Hearth Template Studio Models (H065) ----
+
+enum TemplateVisibility {
+  PRIVATE
+  GLOBAL
+}
+
+enum TemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum TemplateVersionStatus {
+  BUILDING
+  PUBLISHED
+  DEPRECATED
+}
+
+enum TemplateBuildStatus {
+  RUNNING
+  SEALING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+model Template {
+  id          String             @id @default(cuid())
+  slug        String             @unique
+  name        String
+  description String?
+  baseOs      String             @map("base_os")
+  ownerId     String             @map("owner_id")
+  visibility  TemplateVisibility @default(PRIVATE)
+  status      TemplateStatus     @default(DRAFT)
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  owner         User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  versions      TemplateVersion[]
+  buildSessions TemplateBuildSession[]
+
+  @@index([visibility, status])
+  @@index([ownerId, updatedAt])
+  @@map("templates")
+}
+
+model TemplateVersion {
+  id             String                @id @default(cuid())
+  templateId     String                @map("template_id")
+  version        String
+  strataImageId  String                @map("strata_image_id")
+  strataImageRef String                @map("strata_image_ref")
+  digestSha256   String                @map("digest_sha256")
+  sizeBytes      BigInt                @default(0) @map("size_bytes")
+  changelog      String?
+  status         TemplateVersionStatus @default(BUILDING)
+  createdById    String                @map("created_by_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  template  Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  createdBy User     @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, version])
+  @@index([templateId, status])
+  @@map("template_versions")
+}
+
+model TemplateBuildSession {
+  id            String              @id @default(cuid())
+  templateId    String              @map("template_id")
+  targetVersion String              @map("target_version")
+  baseImageRef  String              @map("base_image_ref")
+  sandboxId     String?             @map("sandbox_id")
+  actorId       String              @map("actor_id")
+  status        TemplateBuildStatus @default(RUNNING)
+  expiresAt     DateTime            @map("expires_at")
+  errorMessage  String?             @map("error_message")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  actor    User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, status])
+  @@index([status, expiresAt])
+  @@map("template_build_sessions")
 }

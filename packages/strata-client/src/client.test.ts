@@ -74,4 +74,72 @@ describe("@hearth/strata-client", () => {
       "ws://127.0.0.1:8080/v1/sandboxes/sbx_1/ports/3000/tunnel",
     );
   });
+
+  it("supports listImages, commitTemplate, and deleteImage (H065)", async () => {
+    const seen: string[] = [];
+    const mockFetch: typeof globalThis.fetch = async (url, init) => {
+      const method = init?.method ?? "GET";
+      seen.push(`${method} ${String(url)}`);
+      if (String(url).endsWith("/v1/images") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            images: [
+              {
+                id: "img_1",
+                name: "ubuntu-24.04",
+                version: "1.0.1",
+                tag: "1.0.1",
+                digest: "sha256:abc",
+                sizeBytes: 123,
+                baseOs: "ubuntu-24.04",
+                createdAt: new Date().toISOString(),
+                immutable: true,
+                isBuiltin: true,
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (String(url).endsWith("/commit-template")) {
+        return new Response(
+          JSON.stringify({
+            id: "img_tpl",
+            name: "py-ml",
+            tag: "1.0.0",
+            imageRef: "py-ml:1.0.0",
+            canonicalRef: "py-ml@1.0.0",
+            digest: "sha256:def",
+            sizeBytes: 456,
+            baseOs: "ubuntu-24.04",
+            immutable: true,
+            sourceSandbox: "sbx_b",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ id: "img_tpl" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const client = new StrataClient({ baseUrl: "http://127.0.0.1:8080", fetch: mockFetch });
+    const imgs = await client.listImages();
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]?.isBuiltin).toBe(true);
+
+    const committed = await client.commitTemplate("sbx_b", {
+      templateSlug: "py-ml",
+      versionTag: "1.0.0",
+    });
+    expect(committed.imageRef).toBe("py-ml:1.0.0");
+
+    await client.deleteImage("img_tpl");
+    expect(seen).toEqual([
+      "GET http://127.0.0.1:8080/v1/images",
+      "POST http://127.0.0.1:8080/v1/sandboxes/sbx_b/commit-template",
+      "DELETE http://127.0.0.1:8080/v1/images/img_tpl",
+    ]);
+  });
 });
