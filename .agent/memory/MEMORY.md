@@ -30,9 +30,9 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`), `phase-h4-done` (`6b3755e`), `phase-h5-done` (`185c69c`), `phase-h6-done` / `v0.1.0` (`53dcd1f`).
-- **Phase H7 Part 1 complete on `phase/h7-admin` (`H058`–`H061`):**
-  - `H058` `9a70291`, `H059` `d4aa7ec`, `H060` `41e64b0`, `H061` `3bb85a1`.
-- Verification (Phase H7 Part 1): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `git diff main..HEAD -- apps/runner | wc -c` = `0`, live Postgres 16 + Redis 7 tests **287/287 passed** (62/62 files: `api` 132/132 with `--testTimeout=15000`, `sync-worker` 60/60, `contracts` 34/34, `sandbox` 16/16, `runner` 15/15, `port-proxy` 12/12, `ssh-gateway` 11/11, `database` 3/3, `strata-client` 3/3, `editor` 1/1). Note: initial `pnpm test` hit 3 parallel DB 5s timeouts (`admin-security`, `phase-h4-access`, `abuse-policy`); all 3 passed in 4.07s on re-run and full `@ide/api` passed 132/132 with `--testTimeout=15000`.
+- **Phase H7 complete on `phase/h7-admin` (`H058`–`H063`):**
+  - `H058` `9a70291`, `H059` `d4aa7ec`, `H060` `41e64b0`, `H061` `3bb85a1`, `H062` `fa847e6`, `H063` `35e566d`.
+- Verification (Phase H7 complete): `env -u NODE_ENV pnpm build` 0 (Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `pnpm test` **287/287 passed** (62/62 files, 0 flakes, no manual timeout flags; `api` 132/132 in `8.18s`), Playwright E2E `admin.spec.ts` + `hearth.spec.ts` **3/3 passed (`3.7s`)**, `dangerouslySetInnerHTML` = `NONE`, `git diff main..HEAD -- apps/runner | wc -c` = `0`.
 - Note: Always run Next.js 15 builds with `env -u NODE_ENV pnpm build` (`.env` sets `NODE_ENV=development`).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: Session H16 (`H062` Admin UI) after review.
+- Next exact step: Human review -> merge `phase/h7-admin` to `main` (do not start `H064` without approval).
