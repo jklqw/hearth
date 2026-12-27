@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { LogOut, Moon, Server, Sun, FolderGit2, Settings, Shield } from "lucide-react";
+import { Layers, LogOut, Moon, Server, Sun, FolderGit2, Settings, Shield } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { QuotaBanner } from "@/components/QuotaBanner";
 
@@ -47,10 +47,16 @@ export function SandboxShell({
   }
 
   const isAdmin = userRole === "ADMIN" || userRole === "OWNER";
+  const showTemplateStudio =
+    userRole === "OWNER" ||
+    (process.env.NEXT_PUBLIC_TEMPLATE_BUILDER_ACCESS === "admin_only" && userRole === "ADMIN");
   const navItems = [
     { href: "/sandboxes", label: "Sandboxes", icon: Server, active: pathname?.startsWith("/sandboxes") },
     { href: "/dashboard", label: "Workspaces", icon: FolderGit2, active: pathname === "/dashboard" || pathname?.startsWith("/workspace") },
     { href: "/settings", label: "Settings", icon: Settings, active: pathname === "/settings" },
+    ...(showTemplateStudio
+      ? [{ href: "/template-studio", label: "Template Studio", icon: Layers, active: pathname?.startsWith("/template-studio") }]
+      : []),
     ...(isAdmin
       ? [{ href: "/admin", label: "Admin", icon: Shield, active: pathname?.startsWith("/admin") }]
       : []),
