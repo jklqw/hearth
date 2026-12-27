@@ -15,6 +15,7 @@ function makeFakeUser(id: string, displayName: string, email: string): User {
     passwordHash: "!locked",
     displayName,
     status: "ACTIVE",
+    role: "USER",
     createdAt: new Date(),
     updatedAt: new Date(),
   };

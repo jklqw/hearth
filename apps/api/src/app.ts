@@ -33,6 +33,7 @@ import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
 import type { AbusePolicyHandler } from "./services/abuse-policy.js";
 import type { StrataEventConsumer } from "./services/strata-events.js";
 import { authPlugin } from "./plugins/auth.js";
+import { adminAuthPlugin } from "./plugins/admin-auth.js";
 import { csrfGuard, csrfPlugin } from "./plugins/csrf.js";
 import {
   createHearthMutationRateLimitHook,
@@ -212,6 +213,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // Decorate the root instance directly (not via register) so route
   // plugins see app.requireAuth / app.prisma / app.redis.
   await authPlugin(app);
+  await adminAuthPlugin(app);
   await csrfPlugin(app);
   app.addHook("preHandler", csrfGuard);
   app.addHook(

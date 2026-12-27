@@ -73,5 +73,11 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H056** — `docs: write Hearth README, operator guide, troubleshooting and user guide` *(0c98235)*
 - [x] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report` *(8299f0b)*
 
-## Reserved (`H058`–`H069`)
-- [ ] **H058**–**H069** — *Reserved for post-v0.1 review fixes, staging soak drills, or optional Phase H7 / Zero-Knowledge `SessionKeyProvider` integration.*
+## Phase H7 — Admin RBAC, Telemetry & Fleet Control (`phase/h7-admin`)
+- [x] **H058** — `feat(admin): add OWNER/ADMIN RBAC guard, bootstrap config and audited admin plugin`
+- [ ] **H059** — `feat(admin): add host resource telemetry and service health/metrics aggregator`
+- [ ] **H060** — `feat(admin): add fleet monitor, top consumers, abuse overview and safe control endpoints`
+- [ ] **H061** — `security(admin): harden admin endpoints with rate limiting, IP allowlist support, Caddy rules and security tests`
+
+## Reserved (`H062`–`H069`)
+- [ ] **H062**–**H069** — *Reserved for Admin UI, post-v0.1 review fixes, staging soak drills, or optional Zero-Knowledge `SessionKeyProvider` integration.*

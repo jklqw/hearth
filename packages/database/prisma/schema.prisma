@@ -12,12 +12,19 @@ enum UserStatus {
   DISABLED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+  OWNER
+}
+
 model User {
   id           String       @id @default(cuid())
   email        String       @unique
   emailNorm    String       @unique @map("email_norm")
   passwordHash String       @map("password_hash")
   displayName  String       @map("display_name")
+  role         UserRole     @default(USER)
   status       UserStatus   @default(ACTIVE)
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
