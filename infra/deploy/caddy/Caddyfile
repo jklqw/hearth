@@ -27,11 +27,11 @@
 	@internal_only path /internal/* /v1/blobs* /v1/keys:derive /metrics /api/v1/template-builder/*
 	respond @internal_only 403
 
-	# Optional edge IP restriction for admin UI and admin API (H061).
+	# Optional edge IP restriction for admin UI, admin API (H061), and /template-studio (H070).
 	# Uncomment and replace with your operator VPN / bastion CIDRs in production.
 	# Also set ADMIN_ALLOWED_CIDRS and ADMIN_TRUST_PROXY_HEADERS=true in apps/api.
 	# @admin_blocked {
-	#   path /admin* /api/v1/admin/*
+	#   path /admin* /api/v1/admin/* /template-studio*
 	#   not remote_ip 10.0.0.0/8 192.168.0.0/16 127.0.0.1/32
 	# }
 	# respond @admin_blocked 403

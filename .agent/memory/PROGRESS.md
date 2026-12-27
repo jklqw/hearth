@@ -89,6 +89,6 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H068** — `feat(web): add isolated Template Studio UI (/template-studio) with live build terminal and version sealing` *(f2f7718)*
 
 ## Reserved (`H069`–`H071`)
-- [x] **H069** — `feat(web): integrate published templates into Hearth Create Sandbox modal and Sandbox Detail view`
-- [ ] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder`
+- [x] **H069** — `feat(web): integrate published templates into Hearth Create Sandbox modal and Sandbox Detail view` *(f1d68ab)*
+- [x] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder`
 - [ ] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report`
