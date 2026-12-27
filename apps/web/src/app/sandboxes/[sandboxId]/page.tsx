@@ -32,6 +32,7 @@ import {
   formatRelativeTime,
   hearthApi,
   type OOMEvent,
+  type PublishedTemplateItem,
   type QuotaAlertItem,
   type SandboxLifecycleAction,
   type SandboxStatsSample,
@@ -51,6 +52,7 @@ export default function SandboxDetailPage() {
   const [usage, setUsage] = useState<SandboxUsageBreakdown | null>(null);
   const [oomEvents, setOomEvents] = useState<OOMEvent[]>([]);
   const [quotaAlerts, setQuotaAlerts] = useState<QuotaAlertItem[]>([]);
+  const [templates, setTemplates] = useState<PublishedTemplateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -65,13 +67,15 @@ export default function SandboxDetailPage() {
   const loadCore = useCallback(async () => {
     if (!sandboxId) return;
     try {
-      const [sbxRes, usageRes, oomRes, alertsRes] = await Promise.all([
+      const [sbxRes, usageRes, oomRes, alertsRes, tplRes] = await Promise.all([
         hearthApi.getSandbox(sandboxId),
         hearthApi.getSandboxUsage(sandboxId).catch(() => null),
         hearthApi.getSandboxOom(sandboxId).catch(() => ({ sandbox_id: sandboxId, events: [] })),
         hearthApi.listQuotaAlerts().catch(() => ({ alerts: [] })),
+        hearthApi.listPublishedTemplates().catch(() => ({ templates: [] })),
       ]);
       setSandbox(sbxRes.sandbox);
+      setTemplates(tplRes.templates);
       if (usageRes) setUsage(usageRes);
       setOomEvents(oomRes.events);
       setQuotaAlerts(alertsRes.alerts.filter((a) => !a.acknowledgedAt));
@@ -156,6 +160,17 @@ export default function SandboxDetailPage() {
     s.mem_limit_bytes > 0 ? (s.mem_current_bytes / s.mem_limit_bytes) * 100 : 0,
   );
   const totalBillable = usage?.totalBillableBytes ?? 0;
+  const resolvedTemplate = sandbox
+    ? templates
+        .flatMap((t) =>
+          t.versions.map((v) => ({
+            name: t.name,
+            version: v.version,
+            ref: v.strataImageRef,
+          })),
+        )
+        .find((item) => item.ref === sandbox.image) ?? null
+    : null;
 
   return (
     <SandboxShell>
@@ -221,6 +236,11 @@ export default function SandboxDetailPage() {
               >
                 <span className="mono">{sandbox.username}</span>
                 <span>{sandbox.image}</span>
+                {resolvedTemplate && (
+                  <span style={chipStyle} title={`Template ref: ${resolvedTemplate.ref}`}>
+                    {resolvedTemplate.name} · {resolvedTemplate.version}
+                  </span>
+                )}
                 {sandbox.toolchains.map((tc) => (
                   <span key={tc} style={chipStyle}>
                     {tc}

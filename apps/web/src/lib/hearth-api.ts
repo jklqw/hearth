@@ -206,14 +206,44 @@ export interface SshKeyItem {
   createdAt: string;
 }
 
+export interface PublishedTemplateVersion {
+  id: string;
+  version: string;
+  strataImageId: string;
+  strataImageRef: string;
+  digestSha256: string;
+  sizeBytes: number;
+  changelog: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface PublishedTemplateItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  baseOs: string;
+  ownerId: string;
+  visibility: "PRIVATE" | "GLOBAL";
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  versions: PublishedTemplateVersion[];
+}
+
 export const hearthApi = {
   listSandboxes: () => api<{ sandboxes: SandboxSummary[] }>("/api/v1/sandboxes"),
+
+  listPublishedTemplates: () =>
+    api<{ templates: PublishedTemplateItem[] }>("/api/v1/templates"),
 
   getSandbox: (id: string) => api<{ sandbox: SandboxSummary }>(`/api/v1/sandboxes/${encodeURIComponent(id)}`),
 
   createSandbox: (payload: {
     name: string;
     image?: string;
+    templateVersionId?: string;
     toolchains: ToolchainId[];
     keepAlive?: boolean;
   }) => api<{ sandbox: SandboxSummary }>("/api/v1/sandboxes", { method: "POST", body: payload }),

@@ -10,3 +10,4 @@ export * from "./checkpoints.js";
 export * from "./ssh-keys.js";
 export * from "./ports.js";
 export * from "./metrics.js";
+export * from "./templates.js";

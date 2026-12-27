@@ -244,6 +244,54 @@ services:
       timeout: 5s
       retries: 10
 
+  template-builder:
+    image: ${HEARTH_TEMPLATE_BUILDER_IMAGE:-hearth/template-builder:0.1.0}
+    profiles:
+      - template-builder
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN is required}
+      TEMPLATE_BUILDER_ENABLED: ${TEMPLATE_BUILDER_ENABLED:-true}
+      TEMPLATE_BUILDER_ACCESS: ${TEMPLATE_BUILDER_ACCESS:-owner_only}
+      TEMPLATE_BUILDER_HOST: 0.0.0.0
+      TEMPLATE_BUILDER_PORT: 4100
+      STRATA_BASE_URL: ${STRATA_BASE_URL:-}
+      STRATA_SOCKET_PATH: ${STRATA_SOCKET_PATH:-}
+      STRATA_TOKEN_FILE: ${STRATA_TOKEN_FILE:-}
+      MAX_CONCURRENT_BUILDS_PER_USER: ${MAX_CONCURRENT_BUILDS_PER_USER:-1}
+      MAX_CONCURRENT_BUILDS_GLOBAL: ${MAX_CONCURRENT_BUILDS_GLOBAL:-3}
+      TEMPLATE_BUILDER_DEFAULT_TTL_MINUTES: ${TEMPLATE_BUILDER_DEFAULT_TTL_MINUTES:-60}
+      TEMPLATE_BUILDER_RATE_LIMIT_MAX: ${TEMPLATE_BUILDER_RATE_LIMIT_MAX:-20}
+      TEMPLATE_BUILDER_RATE_LIMIT_WINDOW_MS: ${TEMPLATE_BUILDER_RATE_LIMIT_WINDOW_MS:-60000}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    volumes:
+      - ${STRATA_SOCKET_DIR:-/run/strata}:/run/strata:ro
+    ports:
+      - "127.0.0.1:4100:4100"
+    networks:
+      - hearth-internal
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4100/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
   caddy:
     image: caddy:2-alpine
     profiles:

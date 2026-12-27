@@ -6,11 +6,18 @@ function buildConnectSrc() {
     "ws://localhost:3001",
     "http://127.0.0.1:3001",
     "ws://127.0.0.1:3001",
+    "http://localhost:4100",
+    "ws://localhost:4100",
+    "http://127.0.0.1:4100",
+    "ws://127.0.0.1:4100",
   ]);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (apiUrl) {
+  for (const candidate of [
+    process.env.NEXT_PUBLIC_API_URL,
+    process.env.NEXT_PUBLIC_TEMPLATE_BUILDER_URL,
+  ]) {
+    if (!candidate) continue;
     try {
-      const parsed = new URL(apiUrl);
+      const parsed = new URL(candidate);
       sources.add(parsed.origin);
       const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
       sources.add(`${wsProtocol}//${parsed.host}`);

@@ -29,6 +29,7 @@ import { adminTelemetryRoutes } from "./routes/admin-telemetry.js";
 import { adminRoutes } from "./routes/admin.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
+import { templateRoutes } from "./routes/templates.js";
 import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
 import { sandboxExecRoutes } from "./routes/sandbox-exec.js";
 import type { DriveUsageFetcher } from "./services/usage-aggregator.js";
@@ -250,6 +251,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(adminRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
+  await app.register(templateRoutes);
   await app.register(sandboxHomeFileRoutes);
   await app.register(sandboxExecRoutes);
 

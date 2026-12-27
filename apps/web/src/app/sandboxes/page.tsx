@@ -23,6 +23,7 @@ import {
   formatBytes,
   formatRelativeTime,
   hearthApi,
+  type PublishedTemplateItem,
   type QuotaState,
   type SandboxSummary,
   type ToolchainId,
@@ -58,6 +59,9 @@ export default function SandboxesDashboardPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [image, setImage] = useState("ubuntu:24.04");
+  const [sourceMode, setSourceMode] = useState<"base" | "template">("base");
+  const [templates, setTemplates] = useState<PublishedTemplateItem[]>([]);
+  const [selectedTemplateVersionId, setSelectedTemplateVersionId] = useState("");
   const [toolchains, setToolchains] = useState<ToolchainId[]>(["node-lts", "python-3.12"]);
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -78,11 +82,13 @@ export default function SandboxesDashboardPage() {
   const loadAll = useCallback(async () => {
     setErrorBanner(null);
     try {
-      const [sbxRes, usageRes] = await Promise.all([
+      const [sbxRes, usageRes, tplRes] = await Promise.all([
         hearthApi.listSandboxes(),
         hearthApi.getUsage().catch(() => null),
+        hearthApi.listPublishedTemplates().catch(() => ({ templates: [] })),
       ]);
       setSandboxes(sbxRes.sandboxes);
+      setTemplates(tplRes.templates);
       if (usageRes) setUsage(usageRes);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return;
@@ -113,13 +119,18 @@ export default function SandboxesDashboardPage() {
     setCreateError(null);
     setCreating(true);
     try {
+      const useTemplate = sourceMode === "template" && selectedTemplateVersionId.trim().length > 0;
       await hearthApi.createSandbox({
         name: cleaned,
-        image: image.trim() || "ubuntu:24.04",
+        ...(useTemplate
+          ? { templateVersionId: selectedTemplateVersionId.trim() }
+          : { image: image.trim() || "ubuntu:24.04" }),
         toolchains,
       });
       setShowCreate(false);
       setName("");
+      setSelectedTemplateVersionId("");
+      setSourceMode("base");
       await loadAll();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -571,15 +582,126 @@ export default function SandboxesDashboardPage() {
               style={inputStyle}
             />
 
-            <label style={fieldLabelStyle} htmlFor="sbx-image">
-              Base image
-            </label>
-            <input
-              id="sbx-image"
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-              style={inputStyle}
-            />
+            <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+              <button
+                type="button"
+                onClick={() => setSourceMode("base")}
+                style={{
+                  flex: 1,
+                  padding: "6px 10px",
+                  borderRadius: 6,
+                  border: `1px solid ${sourceMode === "base" ? "var(--accent)" : "var(--border)"}`,
+                  background: sourceMode === "base" ? "rgba(59,130,246,0.14)" : "var(--bg-surface)",
+                  color: sourceMode === "base" ? "var(--text-primary)" : "var(--text-secondary)",
+                  fontSize: 12,
+                  fontWeight: sourceMode === "base" ? 600 : 400,
+                  cursor: "pointer",
+                }}
+              >
+                Base OS Image
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSourceMode("template");
+                  if (!selectedTemplateVersionId) {
+                    const firstVer = templates.flatMap((t) => t.versions)[0];
+                    if (firstVer) setSelectedTemplateVersionId(firstVer.id);
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  padding: "6px 10px",
+                  borderRadius: 6,
+                  border: `1px solid ${sourceMode === "template" ? "var(--accent)" : "var(--border)"}`,
+                  background: sourceMode === "template" ? "rgba(59,130,246,0.14)" : "var(--bg-surface)",
+                  color: sourceMode === "template" ? "var(--text-primary)" : "var(--text-secondary)",
+                  fontSize: 12,
+                  fontWeight: sourceMode === "template" ? 600 : 400,
+                  cursor: "pointer",
+                }}
+              >
+                Template ({templates.length})
+              </button>
+            </div>
+
+            {sourceMode === "base" ? (
+              <>
+                <label style={fieldLabelStyle} htmlFor="sbx-image">
+                  Base image
+                </label>
+                <input
+                  id="sbx-image"
+                  value={image}
+                  onChange={(e) => setImage(e.target.value)}
+                  style={inputStyle}
+                />
+              </>
+            ) : (
+              (() => {
+                const globalTemplates = templates.filter((t) => t.visibility === "GLOBAL");
+                const privateTemplates = templates.filter((t) => t.visibility === "PRIVATE");
+                const selectedTemplate = templates.find((t) =>
+                  t.versions.some((v) => v.id === selectedTemplateVersionId),
+                );
+                const selectedVer = selectedTemplate?.versions.find(
+                  (v) => v.id === selectedTemplateVersionId,
+                );
+                return (
+                  <div style={{ marginBottom: 12 }}>
+                    <label style={fieldLabelStyle} htmlFor="sbx-template-version">
+                      Template &amp; version
+                    </label>
+                    <select
+                      id="sbx-template-version"
+                      value={selectedTemplateVersionId}
+                      onChange={(e) => setSelectedTemplateVersionId(e.target.value)}
+                      style={{ ...inputStyle, marginBottom: 6 }}
+                    >
+                      {templates.length === 0 ? (
+                        <option value="">No published templates available</option>
+                      ) : (
+                        <>
+                          {globalTemplates.length > 0 && (
+                            <optgroup label="Official / Global Templates">
+                              {globalTemplates.flatMap((t) =>
+                                t.versions.map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    {t.name} · {v.version} ({formatBytes(v.sizeBytes)})
+                                  </option>
+                                )),
+                              )}
+                            </optgroup>
+                          )}
+                          {privateTemplates.length > 0 && (
+                            <optgroup label="My Private Templates">
+                              {privateTemplates.flatMap((t) =>
+                                t.versions.map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    {t.name} · {v.version} ({formatBytes(v.sizeBytes)})
+                                  </option>
+                                )),
+                              )}
+                            </optgroup>
+                          )}
+                        </>
+                      )}
+                    </select>
+                    {selectedTemplate?.description && (
+                      <div style={{ fontSize: 11.5, color: "var(--text-secondary)", marginBottom: 4 }}>
+                        {selectedTemplate.description}
+                      </div>
+                    )}
+                    {selectedVer && (
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        Base image size ({formatBytes(selectedVer.sizeBytes)}) counts as{" "}
+                        <span className="mono">sharedBaseBytes</span> — not billed to your personal quota.
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
+            )}
 
             <div style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 6 }}>
               Toolchains <span style={{ color: "var(--text-muted)" }}>(all unlocked on every plan)</span>

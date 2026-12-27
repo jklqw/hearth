@@ -81,5 +81,12 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H062** — `feat(web): add Admin Monitoring Dashboard (/admin) for host telemetry, service health, fleet control and audit logs` *(fa847e6)*
 - [x] **H063** — `test(admin): add Phase H7 admin dashboard E2E tests, vitest timeout hardening and phase-h7.md report` *(35e566d)*
 
-## Reserved (`H064`–`H069`)
-- [ ] **H064**–**H069** — *Reserved for Phase H8, post-v0.1 review fixes, staging soak drills, or optional Zero-Knowledge `SessionKeyProvider` integration.*
+## Phase H8 — Template Studio (`phase/h8-templates` & Strata `feat/template-commit`)
+- [x] **H064** — `feat(templates): add scrubbed immutable template commit endpoint and base image catalog` *(Strata `feat/template-commit` `cb86e33`)*
+- [x] **H065** — `feat(templates): add Template, TemplateVersion and TemplateBuildSession schema, contracts and Strata client methods` *(81d56a3)*
+- [x] **H066** — `feat(template-builder): scaffold standalone apps/template-builder service with owner_only default and build/seal workflow` *(c8d9870)*
+- [x] **H067** — `security(templates): enforce owner-only boundaries, scrub/slug validation, build TTL quotas and Caddy isolation` *(4b6b48c)*
+- [x] **H068** — `feat(web): add isolated Template Studio UI (/template-studio) with live build terminal and version sealing` *(f2f7718)*
+- [x] **H069** — `feat(web): integrate published templates into Hearth Create Sandbox modal and Sandbox Detail view` *(f1d68ab)*
+- [x] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder` *(2a51ec8)*
+- [x] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report` *(8fc595a)*

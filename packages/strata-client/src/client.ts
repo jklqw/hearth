@@ -3,6 +3,8 @@
 
 import type {
   Checkpoint,
+  CommitTemplateRequest,
+  CommitTemplateResponse,
   CreateCheckpointRequest,
   CreateSandboxRequest,
   ErrorEnvelope,
@@ -19,6 +21,8 @@ import type {
   SandboxUsage,
   StrataClientOptions,
   StrataEvent,
+  StrataImageCatalogEntry,
+  StrataImageListResponse,
   UpdateSandboxRequest,
 } from "./types.js";
 
@@ -470,5 +474,38 @@ export class StrataClient {
       }
       reader.releaseLock();
     }
+  }
+
+  async listImages(opts?: RequestOptions): Promise<StrataImageCatalogEntry[]> {
+    const res = await this.requestJSON<StrataImageListResponse | StrataImageCatalogEntry[]>(
+      "GET",
+      "/v1/images",
+      undefined,
+      opts,
+    );
+    if (Array.isArray(res)) return res;
+    return Array.isArray(res?.images) ? res.images : [];
+  }
+
+  commitTemplate(
+    sandboxId: string,
+    req: CommitTemplateRequest,
+    opts?: RequestOptions,
+  ): Promise<CommitTemplateResponse> {
+    return this.requestJSON<CommitTemplateResponse>(
+      "POST",
+      `/v1/sandboxes/${encodeURIComponent(sandboxId)}/commit-template`,
+      req,
+      opts,
+    );
+  }
+
+  deleteImage(idOrRef: string, opts?: RequestOptions): Promise<unknown> {
+    return this.requestJSON<unknown>(
+      "DELETE",
+      `/v1/images/${encodeURIComponent(idOrRef)}`,
+      undefined,
+      opts,
+    );
   }
 }

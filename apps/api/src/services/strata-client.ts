@@ -5,6 +5,8 @@ import {
   StrataClient,
   StrataError,
   type Checkpoint,
+  type CommitTemplateRequest,
+  type CommitTemplateResponse,
   type CreateCheckpointRequest,
   type CreateSandboxRequest,
   type HealthResponse,
@@ -20,6 +22,7 @@ import {
   type SandboxStatsResponse,
   type SandboxUsage,
   type StrataEvent,
+  type StrataImageCatalogEntry,
   type UpdateSandboxRequest,
 } from "@hearth/strata-client";
 import type { AppEnv } from "../config/env.js";
@@ -433,6 +436,24 @@ export class HearthStrataClient {
 
   cancelJob(jobId: string, opts?: RequestOptions): Promise<Job> {
     return this.run("cancelJob", () => this.raw.cancelJob(jobId, this.withTimeout(opts)));
+  }
+
+  listImages(opts?: RequestOptions): Promise<StrataImageCatalogEntry[]> {
+    return this.run("listImages", () => this.raw.listImages(this.withTimeout(opts)));
+  }
+
+  commitTemplate(
+    sandboxId: string,
+    req: CommitTemplateRequest,
+    opts?: RequestOptions,
+  ): Promise<CommitTemplateResponse> {
+    return this.run("commitTemplate", () =>
+      this.raw.commitTemplate(sandboxId, req, this.withTimeout(opts)),
+    );
+  }
+
+  deleteImage(idOrRef: string, opts?: RequestOptions): Promise<unknown> {
+    return this.run("deleteImage", () => this.raw.deleteImage(idOrRef, this.withTimeout(opts)));
   }
 
   terminalURL(sandboxId: string): string {
