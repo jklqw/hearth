@@ -7,6 +7,7 @@ import {
 } from "@ide/contracts";
 import { AppError } from "../lib/errors.js";
 import { audit } from "../services/audit.js";
+import { syncAccountToDrive } from "../services/drive-account-sync.js";
 import { createLoginGuard } from "../services/loginGuard.js";
 import { hashPassword, verifyPassword } from "../services/passwords.js";
 import { ipHash } from "../plugins/auth.js";
@@ -94,6 +95,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         requestId: request.id,
       });
 
+      await syncAccountToDrive(app.env, request.log, {
+        email: user.email,
+        displayName: user.displayName,
+        password: body.password,
+      });
+
       return reply.status(201).send({
         user: UserProfileSchema.parse({
           id: user.id,
@@ -161,6 +168,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         outcome: "success",
         userId: user.id,
         requestId: request.id,
+      });
+
+      await syncAccountToDrive(app.env, request.log, {
+        email: user.email,
+        displayName: user.displayName,
+        password: body.password,
       });
 
       return AuthSessionSchema.parse({
