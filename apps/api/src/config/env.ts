@@ -73,6 +73,24 @@ const EnvSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.string().min(1).optional(),
   ),
+
+  // Optional internal service ops URLs & storage mount paths for admin telemetry (H059).
+  SYNC_WORKER_OPS_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
+  SSH_GATEWAY_OPS_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
+  PORT_PROXY_OPS_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
+  TELEMETRY_STORAGE_PATHS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().optional(),
+  ),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema> & { isProduction: boolean };

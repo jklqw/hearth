@@ -25,6 +25,7 @@ import { checkpointRoutes } from "./routes/checkpoints.js";
 import { usageRoutes } from "./routes/usage.js";
 import { quotaRoutes } from "./routes/quota.js";
 import { abuseRoutes } from "./routes/abuse.js";
+import { adminTelemetryRoutes } from "./routes/admin-telemetry.js";
 import { sshKeyRoutes } from "./routes/ssh-keys.js";
 import { portRoutes } from "./routes/ports.js";
 import { sandboxHomeFileRoutes } from "./routes/sandbox-home-files.js";
@@ -242,6 +243,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(usageRoutes);
   await app.register(quotaRoutes);
   await app.register(abuseRoutes);
+  await app.register(adminTelemetryRoutes);
   await app.register(sshKeyRoutes);
   await app.register(portRoutes);
   await app.register(sandboxHomeFileRoutes);

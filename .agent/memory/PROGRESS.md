@@ -74,8 +74,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H057** — `chore(release): prepare Hearth v0.1.0 release notes, CHANGELOG and phase-h6 report` *(8299f0b)*
 
 ## Phase H7 — Admin RBAC, Telemetry & Fleet Control (`phase/h7-admin`)
-- [x] **H058** — `feat(admin): add OWNER/ADMIN RBAC guard, bootstrap config and audited admin plugin`
-- [ ] **H059** — `feat(admin): add host resource telemetry and service health/metrics aggregator`
+- [x] **H058** — `feat(admin): add OWNER/ADMIN RBAC guard, bootstrap config and audited admin plugin` *(9a70291)*
+- [x] **H059** — `feat(admin): add host resource telemetry and service health/metrics aggregator`
 - [ ] **H060** — `feat(admin): add fleet monitor, top consumers, abuse overview and safe control endpoints`
 - [ ] **H061** — `security(admin): harden admin endpoints with rate limiting, IP allowlist support, Caddy rules and security tests`
 
