@@ -85,7 +85,7 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H064** — `feat(templates): add scrubbed immutable template commit endpoint and base image catalog` *(Strata `feat/template-commit` `cb86e33`)*
 - [x] **H065** — `feat(templates): add Template, TemplateVersion and TemplateBuildSession schema, contracts and Strata client methods`
 - [x] **H066** — `feat(template-builder): scaffold standalone apps/template-builder service with owner_only default and build/seal workflow`
-- [ ] **H067** — `security(templates): enforce owner-only boundaries, scrub/slug validation, build TTL quotas and Caddy isolation`
+- [x] **H067** — `security(templates): enforce owner-only boundaries, scrub/slug validation, build TTL quotas and Caddy isolation`
 
 ## Reserved (`H068`–`H069`)
 - [ ] **H068**–**H069** — *Reserved for Template Studio Web UI and post-v0.1 follow-ups.*

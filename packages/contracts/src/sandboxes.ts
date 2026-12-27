@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const SANDBOX_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+export const SANDBOX_IMAGE_RE = /^[a-z0-9][a-z0-9._-]{0,62}(?:[@:][a-z0-9][a-z0-9._-]{0,31})?$/;
 
 /** All toolchains are unlocked on every plan (AGENTS.hearth.md §4). */
 export const TOOLCHAIN_ALLOWLIST = ["go", "node-lts", "python-3.12", "jdk-21", "rust"] as const;
@@ -29,7 +30,14 @@ export const CreateSandboxSchema = z.object({
       SANDBOX_NAME_RE,
       "Sandbox name must be 1-63 chars of lowercase letters, digits, or hyphens",
     ),
-  image: z.string().trim().min(1).max(200).default("ubuntu:24.04"),
+  image: z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .regex(SANDBOX_IMAGE_RE, "Invalid sandbox image reference")
+    .refine((s) => !s.includes(".."), "Sandbox image reference cannot contain '..'")
+    .default("ubuntu:24.04"),
   templateVersionId: z.string().trim().min(1).max(100).optional(),
   toolchains: z.array(z.enum(TOOLCHAIN_ALLOWLIST)).max(TOOLCHAIN_ALLOWLIST.length).default([]),
   keepAlive: z.boolean().default(false),
