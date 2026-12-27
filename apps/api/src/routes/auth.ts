@@ -201,6 +201,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      role: user.role,
       status: user.status.toLowerCase(),
       createdAt: user.createdAt.toISOString(),
     });
