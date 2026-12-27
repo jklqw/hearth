@@ -90,5 +90,5 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 
 ## Reserved (`H069`–`H071`)
 - [x] **H069** — `feat(web): integrate published templates into Hearth Create Sandbox modal and Sandbox Detail view` *(f1d68ab)*
-- [x] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder`
-- [ ] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report`
+- [x] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder` *(2a51ec8)*
+- [x] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report`
