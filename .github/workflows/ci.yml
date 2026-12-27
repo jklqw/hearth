@@ -6,12 +6,20 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://webide:webide@127.0.0.1:5432/webide
+      REDIS_URL: redis://127.0.0.1:6379
+      SESSION_SECRET: ci-session-secret-0123456789abcdef-long
+      RUNNER_SHARED_SECRET: ci-runner-secret-0123456789abcdef-long
+      STRATA_CONTRACT_TOKEN: ci-strata-contract-token-0123456789
+      STRATA_HOOK_SECRET: ci-strata-hook-secret-0123456789
+      DRIVE_SERVICE_TOKEN: ci-drive-service-token-0123456789
     services:
       postgres:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: webide
-          POSTGRES_PASSWORD: webide_dev_password
+          POSTGRES_PASSWORD: webide
           POSTGRES_DB: webide
         ports: ["5432:5432"]
         options: >-
@@ -30,7 +38,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate
+      - run: pnpm build
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm --filter @ide/database exec prisma migrate deploy
+      - run: pnpm --filter @ide/database seed
       - run: pnpm test
-      - run: pnpm build
