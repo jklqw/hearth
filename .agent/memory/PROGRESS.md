@@ -76,8 +76,8 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 ## Phase H7 — Admin RBAC, Telemetry & Fleet Control (`phase/h7-admin`)
 - [x] **H058** — `feat(admin): add OWNER/ADMIN RBAC guard, bootstrap config and audited admin plugin` *(9a70291)*
 - [x] **H059** — `feat(admin): add host resource telemetry and service health/metrics aggregator` *(d4aa7ec)*
-- [x] **H060** — `feat(admin): add fleet monitor, top consumers, abuse overview and safe control endpoints`
-- [ ] **H061** — `security(admin): harden admin endpoints with rate limiting, IP allowlist support, Caddy rules and security tests`
+- [x] **H060** — `feat(admin): add fleet monitor, top consumers, abuse overview and safe control endpoints` *(41e64b0)*
+- [x] **H061** — `security(admin): harden admin endpoints with rate limiting, IP allowlist support, Caddy rules and security tests`
 
 ## Reserved (`H062`–`H069`)
 - [ ] **H062**–**H069** — *Reserved for Admin UI, post-v0.1 review fixes, staging soak drills, or optional Zero-Knowledge `SessionKeyProvider` integration.*

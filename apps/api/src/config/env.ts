@@ -59,6 +59,23 @@ const EnvSchema = z.object({
     z.string().optional(),
   ),
 
+  // Optional IP/CIDR allowlist & strict rate limits for /api/v1/admin/* (H061).
+  ADMIN_ALLOWED_CIDRS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().optional(),
+  ),
+  ADMIN_TRUST_PROXY_HEADERS: z.preprocess(
+    (v) => (typeof v === "string" ? v.toLowerCase() === "true" || v === "1" : v),
+    z.boolean().default(false),
+  ),
+  ADMIN_MUTATION_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1_000).default(20),
+  ADMIN_MUTATION_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(3_600_000)
+    .default(60_000),
+
   // Per-user sliding-window rate limit for Hearth mutation endpoints (H052).
   HEARTH_MUTATION_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
   HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS: z.coerce

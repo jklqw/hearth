@@ -224,6 +224,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       deps.hearthMutationRateLimit ?? {
         max: env.HEARTH_MUTATION_RATE_LIMIT_MAX,
         windowMs: env.HEARTH_MUTATION_RATE_LIMIT_WINDOW_MS,
+        adminMax: env.ADMIN_MUTATION_RATE_LIMIT_MAX,
+        adminWindowMs: env.ADMIN_MUTATION_RATE_LIMIT_WINDOW_MS,
       },
     ),
   );

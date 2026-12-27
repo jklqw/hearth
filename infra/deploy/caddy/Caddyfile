@@ -26,6 +26,15 @@
 	@internal_only path /internal/* /v1/blobs* /v1/keys:derive /metrics
 	respond @internal_only 403
 
+	# Optional edge IP restriction for admin UI and admin API (H061).
+	# Uncomment and replace with your operator VPN / bastion CIDRs in production.
+	# Also set ADMIN_ALLOWED_CIDRS and ADMIN_TRUST_PROXY_HEADERS=true in apps/api.
+	# @admin_blocked {
+	#   path /admin* /api/v1/admin/*
+	#   not remote_ip 10.0.0.0/8 192.168.0.0/16 127.0.0.1/32
+	# }
+	# respond @admin_blocked 403
+
 	# Public health/readiness probes (optional: restrict /readyz by IP allowlist).
 	handle /healthz {
 		reverse_proxy 127.0.0.1:3001
