@@ -158,11 +158,38 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
     const strataSpec = planToStrataLimits(effectivePlan);
     const keepAlive = effectivePlan.allowAlwaysOn ? input.keepAlive : false;
 
+    let resolvedImage = input.image;
+    let templateVersionMeta:
+      | { templateVersionId: string; templateSlug: string; templateVersion: string }
+      | undefined;
+
+    if (input.templateVersionId) {
+      const version = await app.prisma.templateVersion.findUnique({
+        where: { id: input.templateVersionId },
+        include: { template: true },
+      });
+      const accessible =
+        version !== null &&
+        version.status === "PUBLISHED" &&
+        version.template.status === "PUBLISHED" &&
+        (version.template.visibility === "GLOBAL" || version.template.ownerId === user.id);
+
+      if (!accessible) {
+        throw AppError.notFound("TEMPLATE_VERSION_NOT_FOUND", "Template version not found");
+      }
+      resolvedImage = version.strataImageRef;
+      templateVersionMeta = {
+        templateVersionId: version.id,
+        templateSlug: version.template.slug,
+        templateVersion: version.version,
+      };
+    }
+
     const remote = await strata.createSandbox({
       owner_id: user.id,
       name: input.name,
       username,
-      image: input.image,
+      image: resolvedImage,
       toolchains: input.toolchains,
       limits: strataSpec.limits,
       idle_policy: strataSpec.idle_policy,
@@ -175,7 +202,7 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
         strataSandboxId: remote.id,
         name: input.name,
         username,
-        image: input.image,
+        image: resolvedImage,
         toolchainsJson: input.toolchains,
         state: remote.state,
         keepAlive,
@@ -193,6 +220,7 @@ export async function sandboxRoutes(app: FastifyInstance): Promise<void> {
         strataSandboxId: created.strataSandboxId,
         name: created.name,
         planSlug: effectivePlan.slug,
+        ...(templateVersionMeta ?? {}),
       },
     });
 

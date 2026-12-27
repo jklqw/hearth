@@ -30,6 +30,7 @@ export const CreateSandboxSchema = z.object({
       "Sandbox name must be 1-63 chars of lowercase letters, digits, or hyphens",
     ),
   image: z.string().trim().min(1).max(200).default("ubuntu:24.04"),
+  templateVersionId: z.string().trim().min(1).max(100).optional(),
   toolchains: z.array(z.enum(TOOLCHAIN_ALLOWLIST)).max(TOOLCHAIN_ALLOWLIST.length).default([]),
   keepAlive: z.boolean().default(false),
 });
