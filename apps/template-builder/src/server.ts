@@ -298,10 +298,13 @@ export async function buildTemplateBuilderApp(deps: TemplateBuilderDeps): Promis
         },
       });
     }
-    const statusCode =
+    const rawStatus =
       typeof (err as { statusCode?: number }).statusCode === "number"
         ? (err as { statusCode: number }).statusCode
-        : 500;
+        : typeof (err as { status?: number }).status === "number"
+          ? (err as { status: number }).status
+          : 500;
+    const statusCode = rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
     const code = (err as { code?: string }).code ?? (statusCode >= 500 ? "INTERNAL" : "ERROR");
     return reply.status(statusCode).send({
       error: {

@@ -31,10 +31,14 @@ export function resetCsrf() {
 export async function api<T = unknown>(
   path: string,
   opts: { method?: string; body?: unknown; raw?: boolean } = {},
+  _retriedCsrf = false,
 ): Promise<T> {
   const method = opts.method ?? (opts.body !== undefined ? "POST" : "GET");
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  if (method !== "GET") {
+  const headers: Record<string, string> = {};
+  if (opts.body !== undefined) {
+    headers["content-type"] = "application/json";
+  }
+  if (method !== "GET" && method !== "HEAD") {
     headers["x-csrf-token"] = await ensureCsrf();
   }
   const res = await fetch(`${BASE}${path}`, {
@@ -54,6 +58,11 @@ export async function api<T = unknown>(
       message = j?.error?.message ?? message;
       details = j?.error?.details;
     } catch { /* ignore */ }
+    // Auto-refresh stale double-submit CSRF token once (e.g. after server restart or another tab login).
+    if (res.status === 403 && code === "CSRF_INVALID" && !_retriedCsrf && method !== "GET" && method !== "HEAD") {
+      resetCsrf();
+      return api<T>(path, opts, true);
+    }
     throw new ApiError(res.status, code, message, details);
   }
   if (opts.raw) return res as unknown as T;

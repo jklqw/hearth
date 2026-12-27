@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api-client";
+import { api, resetCsrf } from "@/lib/api-client";
 import { Plus, FolderGit2, Search, Trash2, LogOut, Sun, Moon, Server } from "lucide-react";
 
 interface Ws { id: string; name: string; templateId: string; updatedAt: string; description: string | null }
@@ -45,7 +45,8 @@ export default function Dashboard() {
     load();
   }
   async function logout() {
-    await api("/api/v1/auth/logout", { method: "POST" });
+    await api("/api/v1/auth/logout", { method: "POST" }).catch(() => {});
+    resetCsrf();
     router.replace("/login");
   }
   function toggleTheme() {
