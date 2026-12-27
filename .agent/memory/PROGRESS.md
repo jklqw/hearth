@@ -87,8 +87,6 @@ Updated in every commit alongside the matching `Plan-Commit: Hxxx` footer.
 - [x] **H066** — `feat(template-builder): scaffold standalone apps/template-builder service with owner_only default and build/seal workflow` *(c8d9870)*
 - [x] **H067** — `security(templates): enforce owner-only boundaries, scrub/slug validation, build TTL quotas and Caddy isolation` *(4b6b48c)*
 - [x] **H068** — `feat(web): add isolated Template Studio UI (/template-studio) with live build terminal and version sealing` *(f2f7718)*
-
-## Reserved (`H069`–`H071`)
 - [x] **H069** — `feat(web): integrate published templates into Hearth Create Sandbox modal and Sandbox Detail view` *(f1d68ab)*
 - [x] **H070** — `feat(deploy): add standalone entrypoint, Docker Compose service, systemd unit and env docs for template-builder` *(2a51ec8)*
-- [x] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report`
+- [x] **H071** — `test(templates): add Template Studio Playwright E2E tests and phase-h8.md report` *(8fc595a)*

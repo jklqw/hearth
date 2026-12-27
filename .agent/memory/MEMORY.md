@@ -31,10 +31,10 @@ Read this file first at the start of every session. Keep it <= 80 lines.
 
 ## Current Status
 - **Phases merged on `main`:** `phase-h0-done` (`8931ff0`), `phase-h2-done` (`13c487c`), `phase-h3-done` (`f2e6b00`), `phase-h4-done` (`6b3755e`), `phase-h5-done` (`185c69c`), `phase-h6-done` / `v0.1.0` (`53dcd1f`), `phase-h7-done` (`0afd9cc`).
-- **Phase H8 Part 1 complete (`H064`–`H067`):**
+- **Phase H8 complete (`H064`–`H071`):**
   - Strata `feat/template-commit`: `H064` `cb86e33` (`go test ./...` exit `0`, clean tree).
-  - Hearth `phase/h8-templates`: `H065` `81d56a3`, `H066` `c8d9870`, `H067` `4b6b48c`.
-- Verification (Phase H8 Part 1): `env -u NODE_ENV pnpm build` 0 (12/12 incl. Next.js 15), `pnpm typecheck` 0, `pnpm lint` 0, `RUNNER_DIFF_BYTES=0`, `DOCKERODE_CHECK=NONE`, `pnpm test` **301 committed tests passed** (`apps/api` 33/33 committed files, 134/134; `apps/template-builder` 9/9; `apps/runner` 15/15); only failure is pre-existing untracked `apps/api/src/routes/internal-users.test.ts` (unregistered untracked route left untouched).
+  - Hearth `phase/h8-templates`: `H065` `81d56a3`, `H066` `c8d9870`, `H067` `4b6b48c`, `H068` `f2f7718`, `H069` `f1d68ab`, `H070` `2a51ec8`, `H071` `8fc595a`.
+- Verification (Phase H8 complete): `env -u NODE_ENV pnpm build` 0 (12/12 incl. Next.js 15 `/template-studio`), `pnpm typecheck` 0, `pnpm lint` 0, Playwright E2E **6/6 passed (`6.1s`)**, `docker compose --profile proxy --profile template-builder config --quiet` 0, `XSS_CHECK=NONE`, `RUNNER_DIFF_BYTES=0`, `DOCKERODE_CHECK=NONE`, `pnpm test` **301/301 committed tests passed** (`apps/api` 33/33 committed files, 134/134; `apps/template-builder` 9/9; `apps/runner` 15/15); only failure is pre-existing untracked `apps/api/src/routes/internal-users.test.ts` (unregistered route left untouched).
 - Note: Always run Next.js 15 builds with `env -u NODE_ENV pnpm build` (`.env` sets `NODE_ENV=development`).
 - Open blockers: `B002` (untracked `docs/program/`).
-- Next exact step: Human review -> merge `feat/template-commit` (Strata) & `phase/h8-templates` (Hearth), then `H068` (Template Studio Web UI).
+- Next exact step: Human review -> merge `feat/template-commit` (Strata) & `phase/h8-templates` (Hearth) to `main`.
